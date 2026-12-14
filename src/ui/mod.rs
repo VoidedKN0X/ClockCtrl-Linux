@@ -5,6 +5,7 @@ pub mod clock;
 pub mod egg;
 #[cfg(feature = "testhooks")]
 pub mod frametest;
+pub mod flat;
 pub mod glow;
 pub mod home;
 pub mod lock;
