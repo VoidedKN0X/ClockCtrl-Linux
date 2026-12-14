@@ -269,7 +269,8 @@ fn city_row(id: &str) -> Option<gtk::Widget> {
     left.set_hexpand(true);
     left.set_valign(gtk::Align::Center);
     left.append(&gtk::Label::builder().label(tz::city_name(id)).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["heading"]).build());
-    left.append(&gtk::Label::builder().label(format!("{day} · {diff}")).xalign(0.0).css_classes(["mono", "dim-label"]).build());
+    // Wraps instead of widening the card ("Aujourd'hui · +10 h" with a 12-hour clock).
+    left.append(&gtk::Label::builder().label(format!("{day} · {diff}")).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["mono", "dim-label"]).build());
     c.append(&left);
     c.append(&gtk::Label::builder().label(tz::clock_text(there.hour(), there.minute())).css_classes(["readout", "city-time"]).valign(gtk::Align::Center).build());
     let id2 = id.to_string();

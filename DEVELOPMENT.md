@@ -27,6 +27,6 @@ talks to the real ClockCtrl or the wake helper), `CLOCKCTRL_QUIT_AFTER=<seconds>
 long, `CLOCKCTRL_TAB=alarms|clock|timer|stopwatch`,
 `CLOCKCTRL_PAGE=you|settings|settings:end|lockon|lockoff|lock|edit:new|edit:<id>|cities|sunrise|egg`,
 `CLOCKCTRL_RING_SUM=1` (the dismiss sum opens at once),
-`CLOCKCTRL_24H=0|1` and `CLOCKCTRL_AUTO=ok` (answers the next dialog). `CLOCKCTRL_TEST_FRAMES=12`
+`CLOCKCTRL_24H=0|1` and `CLOCKCTRL_AUTO=ok` (answers the next dialog). `CLOCKCTRL_WIDTHS=1` prints the widgets wider than the window after 3 s. `CLOCKCTRL_TEST_FRAMES=12`
 scrolls the visible list for 4 s after 12 s and prints the frame times (`CTRL_BLUR=0` turns the blur
 behind the tab bar off, `CTRL_BLUR_RADIUS=<dp>` changes its radius).

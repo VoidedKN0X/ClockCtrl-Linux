@@ -125,6 +125,28 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     bar_blur.set_valign(gtk::Align::End);
     overlay.add_overlay(&bar_blur);
     // CLOCKCTRL_TEST_FRAMES=12: after 12 s, scrolls the visible list for 4 s and prints the frame times.
+    // CLOCKCTRL_WIDTHS=1: after 3 s, prints the widgets that need more width than the window has.
+    #[cfg(feature = "testhooks")]
+    if crate::test_env("CLOCKCTRL_WIDTHS").is_ok() {
+        let s = stack.clone();
+        gtk::glib::timeout_add_seconds_local_once(3, move || {
+            fn walk(w: &gtk::Widget, max: i32, depth: usize) {
+                let (min, _, _, _) = w.measure(gtk::Orientation::Horizontal, -1);
+                if min > max {
+                    let text = w.downcast_ref::<gtk::Label>().map(|l| l.label().to_string()).unwrap_or_default();
+                    eprintln!("WIDTHS {}{} {:?} min={min} {text}", "  ".repeat(depth), w.type_().name(), w.css_classes());
+                }
+                let mut c = w.first_child();
+                while let Some(ch) = c {
+                    walk(&ch, max, depth + 1);
+                    c = ch.next_sibling();
+                }
+            }
+            if let Some(root) = s.root() {
+                walk(root.upcast_ref(), 332, 0);
+            }
+        });
+    }
     #[cfg(feature = "testhooks")]
     if crate::data::paths::test_dir().is_some() {
         crate::ui::frametest::schedule(&stack, "CLOCKCTRL_TEST_FRAMES");

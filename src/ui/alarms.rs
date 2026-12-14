@@ -142,7 +142,8 @@ fn card(win: &Window, a: &Alarm, first_day: i32, now: i64) -> gtk::Widget {
         days.append(&chip);
     }
     if a.days.is_empty() {
-        days.append(&gtk::Label::builder().label(t("Once")).css_classes(["mono", "dim-label"]).margin_start(4).build());
+        // Wraps in what's left of the row (like Compose's Text), so "Une fois" never widens the card.
+        days.append(&gtk::Label::builder().label(t("Once")).css_classes(["mono", "dim-label"]).margin_start(4).wrap(true).natural_wrap_mode(gtk::NaturalWrapMode::Word).hexpand(true).xalign(0.0).build());
     }
     c.append(&days);
     let click = gtk::GestureClick::new();
