@@ -122,4 +122,4 @@ list.laps { background: transparent; }
 .challenge-message { min-height: 20px; color: var(--ctrl-muted); }
 .challenge-message.error { color: var(--error-color); }
 /* Easter egg */
-window.egg-gold > toastoverlay { background-image: radial-gradient(circle, rgba(255, 213, 79, 0.40), transparent 70%); }
+window.egg-gold toastoverlay { background-image: radial-gradient(circle, rgba(255, 213, 79, 0.40), transparent 70%); }
