@@ -38,6 +38,20 @@ Other apps can do the same over D-Bus: the actions app.set-alarm (iis: hour, min
 label) and app.set-timer (is: seconds, label) on com.vknxworks.ClockCtrl.
 ";
 
+
+/// Test runs only (the `testhooks` feature, and unit tests): an environment hook. Release builds
+/// never read these (and don't contain their names).
+#[allow(dead_code)]
+pub fn test_env(name: &str) -> Result<String, std::env::VarError> {
+    if cfg!(any(test, feature = "testhooks")) { std::env::var(name) } else { Err(std::env::VarError::NotPresent) }
+}
+
+/// [test_env] for `var_os`.
+#[allow(dead_code)]
+pub fn test_env_os(name: &str) -> Option<std::ffi::OsString> {
+    if cfg!(any(test, feature = "testhooks")) { std::env::var_os(name) } else { None }
+}
+
 fn main() -> glib::ExitCode {
     let _ = rt::rt();
     let _ = gst::init();
@@ -54,13 +68,11 @@ fn main() -> glib::ExitCode {
         let s = data::settings::load();
         theme::init("/com/vknxworks/ClockCtrl", &s.theme, s.wallpaper_colour, s.reduce_transparency);
         install_actions(app);
-        // A clock app keeps running: alarms must ring with the window closed.
-        std::mem::forget(app.hold());
+        // A clock app keeps running: alarms must ring with the window closed ("Run in the
+        // background", on by default).
+        set_background(s.run_in_background);
         svc::sched::init();
-        if data::paths::test_dir().is_none() {
-            ensure_autostart();
-        }
-        if let Ok(secs) = std::env::var("CLOCKCTRL_QUIT_AFTER").map(|s| s.parse::<u32>().unwrap_or(30)) {
+        if let Ok(secs) = crate::test_env("CLOCKCTRL_QUIT_AFTER").map(|s| s.parse::<u32>().unwrap_or(30)) {
             let a = app.clone();
             glib::timeout_add_seconds_local_once(secs, move || a.quit());
         }
@@ -185,19 +197,59 @@ fn activate(app: &adw::Application, pending: Vec<ui::window::Pending>) {
     }
 }
 
-/// Started at login, so alarms ring after a restart (Android's BOOT_COMPLETED).
+thread_local! {
+    static HOLD: std::cell::RefCell<Option<gio::ApplicationHoldGuard>> = const { std::cell::RefCell::new(None) };
+}
+
+/// "Run in the background": on, ClockCtrl starts at login and keeps running with its window
+/// closed, so alarms and timers ring; off, no autostart entry and it quits when the window closes.
+pub fn set_background(on: bool) {
+    let Some(app) = app::get() else { return };
+    // Take the old guard out first: dropping it may quit the app (no borrow held then).
+    let old = HOLD.with(|h| h.borrow_mut().take());
+    if on {
+        HOLD.with(|h| h.replace(Some(old.unwrap_or_else(|| app.hold()))));
+    } else {
+        drop(old);
+    }
+    if data::paths::test_dir().is_none() || data::paths::test_autostart() {
+        if on { ensure_autostart() } else { remove_autostart() }
+    }
+}
+
+fn autostart_path() -> std::path::PathBuf {
+    glib::user_config_dir().join("autostart").join(format!("{APP_ID}.Background.desktop"))
+}
+
+/// The installed binary: ~/.local/bin/clockctrl when it's there (install.sh), else where this one
+/// runs, without the " (deleted)" Linux adds while it's being replaced.
+fn stable_exe() -> Option<String> {
+    let installed = glib::home_dir().join(".local/bin/clockctrl");
+    if installed.exists() {
+        return Some(installed.to_string_lossy().into_owned());
+    }
+    let exe = std::env::current_exe().ok()?.to_string_lossy().into_owned();
+    Some(exe.strip_suffix(" (deleted)").unwrap_or(&exe).to_string())
+}
+
+/// Started at login, so alarms ring after a restart (Android's BOOT_COMPLETED). Written again
+/// whenever it differs (a moved binary, an entry from a reinstall that says "(deleted)").
 fn ensure_autostart() {
-    let Ok(exe) = std::env::current_exe() else { return };
-    let dir = glib::user_config_dir().join("autostart");
-    let path = dir.join(format!("{APP_ID}.Background.desktop"));
+    let Some(exe) = stable_exe() else { return };
+    let path = autostart_path();
     let text = format!(
-        "[Desktop Entry]\nType=Application\nName=ClockCtrl\nComment=Rings your alarms and timers\nExec={} --background\nIcon={APP_ID}\nTerminal=false\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n",
-        exe.to_string_lossy()
+        "[Desktop Entry]\nType=Application\nName=ClockCtrl\nComment=Rings your alarms and timers\nExec={exe} --background\nIcon={APP_ID}\nTerminal=false\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n"
     );
     if std::fs::read_to_string(&path).ok().as_deref() != Some(text.as_str()) {
-        let _ = std::fs::create_dir_all(&dir);
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
         let _ = std::fs::write(&path, text);
     }
+}
+
+fn remove_autostart() {
+    let _ = std::fs::remove_file(autostart_path());
 }
 
 fn install_actions(app: &adw::Application) {

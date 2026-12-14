@@ -90,7 +90,7 @@ fn big(text: &str, icon_name: &str, accent: bool, on: impl Fn() + 'static) -> gt
 fn build(w: &adw::ApplicationWindow) {
     let Some(r) = ring::current() else { return };
     // For checking on a device: CLOCKCTRL_RING_SUM=1 opens the sum right away.
-    if std::env::var_os("CLOCKCTRL_RING_SUM").is_some() && r.challenge > 0 {
+    if crate::test_env_os("CLOCKCTRL_RING_SUM").is_some() && r.challenge > 0 {
         SOLVING.with(|s| s.replace(Some(r.started_at)));
     }
     if SOLVING.with(|s| *s.borrow()) == Some(r.started_at) && !r.is_timer && r.challenge > 0 {

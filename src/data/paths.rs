@@ -16,7 +16,13 @@ fn ensure(p: PathBuf) -> PathBuf {
 /// A test run with its own data (CLOCKCTRL_DATA): a separate instance that never touches the
 /// real alarms or the wake helper.
 pub fn test_dir() -> Option<PathBuf> {
-    std::env::var_os("CLOCKCTRL_DATA").filter(|d| !d.is_empty()).map(PathBuf::from)
+    crate::test_env_os("CLOCKCTRL_DATA").filter(|d| !d.is_empty()).map(PathBuf::from)
+}
+
+/// Test runs that check the autostart entry (CLOCKCTRL_TEST_AUTOSTART=1, with a temporary
+/// XDG_CONFIG_HOME): they may write and remove it.
+pub fn test_autostart() -> bool {
+    test_dir().is_some() && crate::test_env("CLOCKCTRL_TEST_AUTOSTART").is_ok_and(|v| v == "1")
 }
 
 /// Private app storage.

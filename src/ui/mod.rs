@@ -3,6 +3,7 @@ pub mod alarms;
 pub mod blurbar;
 pub mod clock;
 pub mod egg;
+#[cfg(feature = "testhooks")]
 pub mod frametest;
 pub mod glow;
 pub mod home;

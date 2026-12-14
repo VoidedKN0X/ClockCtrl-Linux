@@ -259,7 +259,7 @@ pub async fn unlock_with_pin(pin: String) -> PinResult {
         return PinResult::LockedOut;
     }
     let t0 = std::time::Instant::now();
-    let dbg = std::env::var_os("CLOCKCTRL_DEBUG").is_some();
+    let dbg = crate::test_env_os("CLOCKCTRL_DEBUG").is_some();
     let file = match kr_find("vault").await {
         Found::Item(b) => serde_json::from_slice::<VaultFile>(&b).ok(),
         Found::None => None,

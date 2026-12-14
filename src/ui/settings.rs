@@ -124,6 +124,16 @@ fn build(win: &Window, col: &gtk::Box) {
 
     let g = group(Some(t("Clock")), None);
     g.add(&switch_row(t("Show seconds"), None, Some("clockctrl-timer-symbolic"), s.show_seconds, |on| set(|s| s.show_seconds = on)));
+    g.add(&switch_row(
+        t("Run in the background"),
+        Some(t("Alarms and timers ring with ClockCtrl closed, and it starts when you log in. Off: they only ring while ClockCtrl is open.")),
+        Some("alarm-symbolic"),
+        s.run_in_background,
+        |on| {
+            set(|s| s.run_in_background = on);
+            crate::set_background(on);
+        },
+    ));
     let w = win.clone();
     g.add(&nav_row(t("Date and time"), Some(t("Time zone and automatic time, in the phone's settings")), Some("preferences-system-time-symbolic"), move || open_settings(&w, "datetime")));
     col.append(&g);

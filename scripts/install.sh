@@ -40,8 +40,9 @@ as_user "set -e
   sed \"s#^Exec=clockctrl#Exec=\$HOME/.local/bin/clockctrl#\" '$PWD/com.vknxworks.ClockCtrl.desktop' > ~/.local/share/applications/com.vknxworks.ClockCtrl.desktop
   install -m 644 '$PWD/com.vknxworks.ClockCtrl.png' ~/.local/share/icons/hicolor/256x256/apps/
   gtk4-update-icon-cache -q -t -f ~/.local/share/icons/hicolor 2>/dev/null || true
-  mkdir -p ~/.config/autostart
-  printf '[Desktop Entry]\\nType=Application\\nName=ClockCtrl\\nComment=Rings your alarms and timers\\nExec=%s --background\\nIcon=com.vknxworks.ClockCtrl\\nTerminal=false\\nNoDisplay=true\\nX-GNOME-Autostart-enabled=true\\n' \"\$HOME/.local/bin/clockctrl\" > ~/.config/autostart/com.vknxworks.ClockCtrl.Background.desktop"
+  # The login entry is ClockCtrl's to write (Settings > Run in the background); only an existing one
+  # is pointed at the new binary here.
+  [ ! -f ~/.config/autostart/com.vknxworks.ClockCtrl.Background.desktop ] || printf '[Desktop Entry]\\nType=Application\\nName=ClockCtrl\\nComment=Rings your alarms and timers\\nExec=%s --background\\nIcon=com.vknxworks.ClockCtrl\\nTerminal=false\\nNoDisplay=true\\nX-GNOME-Autostart-enabled=true\\n' \"\$HOME/.local/bin/clockctrl\" > ~/.config/autostart/com.vknxworks.ClockCtrl.Background.desktop"
 
 if [ "$(id -u)" = 0 ]; then
     install -D -m 755 -o root -g root wake/clockctrl-wake /usr/local/libexec/clockctrl-wake

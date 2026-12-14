@@ -6,7 +6,6 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use adw::prelude::*;
-use gtk::glib;
 
 use crate::data::model::Timer;
 use crate::data::paths::now_ms;
@@ -90,16 +89,12 @@ pub fn view(win: &Window) -> gtk::Widget {
             }
         });
     }
-    let weak = root.downgrade();
-    glib::timeout_add_local(std::time::Duration::from_millis(250), move || {
-        let Some(r) = weak.upgrade() else { return glib::ControlFlow::Break };
-        if r.is_mapped() {
-            let now = now_ms();
-            for tk in tickers.borrow().iter() {
-                tk(now);
-            }
+    crate::ui::widgets::every_while_mapped(&root, std::time::Duration::from_millis(250), move || {
+        let now = now_ms();
+        let list: Vec<_> = tickers.borrow().clone();
+        for tk in list {
+            tk(now);
         }
-        glib::ControlFlow::Continue
     });
     root.upcast()
 }

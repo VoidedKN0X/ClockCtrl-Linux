@@ -194,3 +194,6 @@ list.laps { background: transparent; }
 .egg-gold { background-image: radial-gradient(circle, rgba(255, 213, 79, 0.40), transparent 70%); }
 .egg-bubble { margin: 18px 24px 0 24px; padding: 12px 20px; border-radius: 999px; background: var(--ctrl-tab-fill); color: var(--ctrl-tab-ink); font-size: 16px; font-weight: 600; transition: transform 350ms cubic-bezier(0.34, 1.56, 0.64, 1); }
 .egg-bubble.pop { transform: scale(0.6); }
+
+/* What the floating bar blurs lies on the page background (blurbar.rs), like Haze's backgroundColor. */
+.ctrl-blur-source { background-color: var(--window-bg-color); }

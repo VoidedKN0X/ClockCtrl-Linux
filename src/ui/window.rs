@@ -49,7 +49,7 @@ impl Window {
             glib::Propagation::Proceed
         });
         win.connect_is_active_notify(|w| {
-            if std::env::var_os("CLOCKCTRL_DEBUG").is_some() {
+            if crate::test_env_os("CLOCKCTRL_DEBUG").is_some() {
                 eprintln!("window active: {}", w.is_active());
             }
             let Some(me) = Window::current() else { return };

@@ -9,6 +9,40 @@ use gtk::glib;
 
 use crate::i18n::t;
 
+/// Runs `f` every `every` while `w` is on screen (mapped): a hidden tab or a closed window costs no
+/// wake-ups.
+pub fn every_while_mapped(w: &impl IsA<gtk::Widget>, every: std::time::Duration, f: impl FnMut() + 'static) {
+    let f = Rc::new(std::cell::RefCell::new(f));
+    let src: Rc<std::cell::RefCell<Option<glib::SourceId>>> = Rc::default();
+    let start = {
+        let src = src.clone();
+        Rc::new(move || {
+            if src.borrow().is_some() {
+                return;
+            }
+            let f = f.clone();
+            let id = glib::timeout_add_local(every, move || {
+                if let Ok(mut f) = f.try_borrow_mut() {
+                    f();
+                }
+                glib::ControlFlow::Continue
+            });
+            src.replace(Some(id));
+        })
+    };
+    w.connect_unmap(move |_| {
+        let id = src.borrow_mut().take();
+        if let Some(id) = id {
+            id.remove();
+        }
+    });
+    let s2 = start.clone();
+    w.connect_map(move |_| s2());
+    if w.is_mapped() {
+        start();
+    }
+}
+
 pub fn label(text: &str, classes: &[&str]) -> gtk::Label {
     let l = gtk::Label::builder().label(text).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).xalign(0.0).build();
     for c in classes {
@@ -165,7 +199,7 @@ pub fn copy(text: &str) {
 
 /// For checking flows on a device: CLOCKCTRL_AUTO=ok answers the next dialog with "ok" after 3 seconds.
 pub fn auto_respond(d: &adw::AlertDialog) {
-    if std::env::var("CLOCKCTRL_AUTO").as_deref() != Ok("ok") {
+    if crate::test_env("CLOCKCTRL_AUTO").as_deref() != Ok("ok") {
         return;
     }
     unsafe { std::env::remove_var("CLOCKCTRL_AUTO") };

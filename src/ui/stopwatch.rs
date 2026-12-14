@@ -6,7 +6,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use adw::prelude::*;
-use gtk::{gio, glib};
+use gtk::gio;
 
 use crate::data::backup;
 use crate::data::paths::now_ms;
@@ -122,12 +122,7 @@ pub fn view(win: &Window) -> gtk::Widget {
     let f2 = fill.clone();
     events::on(Event::Clock, &root, move || f2());
     // The running time redraws many times a second.
-    let weak = root.downgrade();
-    glib::timeout_add_local(std::time::Duration::from_millis(40), move || {
-        let Some(r) = weak.upgrade() else { return glib::ControlFlow::Break };
-        if !r.is_mapped() {
-            return glib::ControlFlow::Continue;
-        }
+    crate::ui::widgets::every_while_mapped(&root, std::time::Duration::from_millis(40), move || {
         let sw = store::get().stopwatch;
         let now = now_ms();
         let e = sw.elapsed(now);
@@ -142,7 +137,6 @@ pub fn view(win: &Window) -> gtk::Widget {
         if show {
             lap_line.set_label(&format!("{} · {}", f("Lap {n}", &[("n", &(sw.laps.len() + 1))]), format_ms(e - sw.laps.last().copied().unwrap_or(0), true)));
         }
-        glib::ControlFlow::Continue
     });
     root.upcast()
 }

@@ -113,7 +113,7 @@ pub fn all_zones() -> Vec<String> {
 
 /// 24-hour clock, from the phone's setting (GNOME's clock-format; Phosh's top bar uses it too).
 pub fn is_24h() -> bool {
-    if let Ok(v) = std::env::var("CLOCKCTRL_24H") {
+    if let Ok(v) = crate::test_env("CLOCKCTRL_24H") {
         return v != "0";
     }
     let Some(src) = gtk::gio::SettingsSchemaSource::default() else { return true };

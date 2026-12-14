@@ -25,6 +25,10 @@ oo7 = { version = "0.7", default-features = false, features = ["tokio", "native_
 # timerfd: alarms on the wall clock that also fire right after the phone wakes from suspend.
 libc = "0.2"
 
+[features]
+# Test runs only (screen hooks, mock data, frame measurements): never in release builds.
+testhooks = []
+
 [build-dependencies]
 glib-build-tools = "0.22"
 

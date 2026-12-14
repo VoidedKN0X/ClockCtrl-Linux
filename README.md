@@ -78,6 +78,8 @@ sudo sh install.sh
 
 ClockCtrl itself goes into your `~/.local` and always runs as you. Open it once from the app grid: from
 then on it starts by itself when you log in (`~/.config/autostart`), so alarms ring after a restart.
+*Settings > Run in the background* turns that off: no autostart entry, and ClockCtrl quits when you close
+its window (alarms and timers then only ring while it's open).
 
 ### The wake helper (why `sudo`)
 
@@ -111,29 +113,9 @@ gdbus call --session --dest com.vknxworks.ClockCtrl --object-path /com/vknxworks
 
 Turn off alarms in GNOME Clocks (if installed) so they don't ring twice; ClockCtrl never touches its data.
 
-## Build
+## Development
 
-On a PC, cross-compiled for the phone (nothing is built on the phone):
-
-```sh
-scripts/make-sysroot.sh                          # once: the phone's libraries (Alpine aarch64)
-scripts/build-phone.sh --release                 # cross-build for the phone
-scripts/make-release.sh                          # the release tarball (with install.sh and wake/)
-PHONE=user@172.16.42.1 scripts/install-phone.sh  # build and install into the phone's ~/.local
-CLOCKCTRL_DATA=/tmp/clock-test cargo run         # run on this computer with test data
-cargo test                                       # the unit tests (the Android app's, ported)
-python3 -I scripts/i18n.py table . <android-res> # the translation tables from the Android app's strings
-python3 -I scripts/make-icon.py <android-res>/ data/icons/com.vknxworks.ClockCtrl.png night  # the app icon
-```
-
-For checking on a device: `CLOCKCTRL_DATA=<dir>` runs a separate instance with its own data (it never
-talks to the real ClockCtrl or the wake helper), `CLOCKCTRL_QUIT_AFTER=<seconds>` quits it after that
-long, `CLOCKCTRL_TAB=alarms|clock|timer|stopwatch`,
-`CLOCKCTRL_PAGE=you|settings|settings:end|lockon|lockoff|lock|edit:new|edit:<id>|cities|sunrise|egg`,
-`CLOCKCTRL_RING_SUM=1` (the dismiss sum opens at once),
-`CLOCKCTRL_24H=0|1` and `CLOCKCTRL_AUTO=ok` (answers the next dialog). `CLOCKCTRL_TEST_FRAMES=12`
-scrolls the visible list for 4 s after 12 s and prints the frame times (`CTRL_BLUR=0` turns the blur
-behind the tab bar off, `CTRL_BLUR_RADIUS=<px>` changes its radius).
+Building from source and testing: [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Licence
 
