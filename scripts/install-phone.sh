@@ -18,6 +18,9 @@ ssh $SSH_OPTS "$PHONE" 'set -e
   install -m 755 "$d/clockctrl" ~/.local/bin/clockctrl
   sed "s#^Exec=clockctrl#Exec=$HOME/.local/bin/clockctrl#" "$d/com.vknxworks.ClockCtrl.desktop" > ~/.local/share/applications/com.vknxworks.ClockCtrl.desktop
   install -m 644 "$d/com.vknxworks.ClockCtrl.png" ~/.local/share/icons/hicolor/256x256/apps/
+  # Started at login so alarms ring after a restart (ClockCtrl also writes this itself).
+  mkdir -p ~/.config/autostart
+  printf "[Desktop Entry]\nType=Application\nName=ClockCtrl\nComment=Rings your alarms and timers\nExec=%s --background\nIcon=com.vknxworks.ClockCtrl\nTerminal=false\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n" "$HOME/.local/bin/clockctrl" > ~/.config/autostart/com.vknxworks.ClockCtrl.Background.desktop
   rm -rf "$d"
   gtk4-update-icon-cache -q -t -f ~/.local/share/icons/hicolor 2>/dev/null || true
   update-desktop-database -q ~/.local/share/applications 2>/dev/null || true

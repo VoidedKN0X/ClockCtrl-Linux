@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! The ringing alarm or timer (AlarmActivity.kt, ChallengeUi.kt): a full-screen window of its
-//! own, never behind the app lock, with Snooze and Dismiss (or +1 min and Stop). The volume keys
-//! snooze an alarm or stop a timer. With "Solve a sum to dismiss", Dismiss opens the sum.
+//! own, never behind the app lock, with Snooze and Dismiss (or +1 min and Stop). Volume keys that
+//! reach it (Phosh keeps the phone's own) snooze an alarm or stop a timer. With "Solve a sum to
+//! dismiss", Dismiss opens the sum.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -88,6 +89,10 @@ fn big(text: &str, icon_name: &str, accent: bool, on: impl Fn() + 'static) -> gt
 
 fn build(w: &adw::ApplicationWindow) {
     let Some(r) = ring::current() else { return };
+    // For checking on a device: CLOCKCTRL_RING_SUM=1 opens the sum right away.
+    if std::env::var_os("CLOCKCTRL_RING_SUM").is_some() && r.challenge > 0 {
+        SOLVING.with(|s| s.replace(Some(r.started_at)));
+    }
     if SOLVING.with(|s| *s.borrow()) == Some(r.started_at) && !r.is_timer && r.challenge > 0 {
         w.set_content(Some(&challenge_screen(&r)));
         return;

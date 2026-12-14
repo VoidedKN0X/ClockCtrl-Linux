@@ -27,9 +27,13 @@ pub struct Inhibitor(#[allow(dead_code)] OwnedFd);
 pub fn inhibit(idle: bool, why: &str) -> Option<Inhibitor> {
     let conn = system_bus()?;
     let what = if idle { "sleep:idle" } else { "sleep" };
-    let (_, fds) = conn
-        .call_with_unix_fd_list_sync(Some(LOGIN1), "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "Inhibit", Some(&(what, "ClockCtrl", why, "block").to_variant()), None, gio::DBusCallFlags::NONE, 3000, gio::UnixFDList::NONE, gio::Cancellable::NONE)
-        .ok()?;
+    let (_, fds) = match conn.call_with_unix_fd_list_sync(Some(LOGIN1), "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "Inhibit", Some(&(what, "ClockCtrl", why, "block").to_variant()), None, gio::DBusCallFlags::NONE, 3000, gio::UnixFDList::NONE, gio::Cancellable::NONE) {
+        Ok(r) => r,
+        Err(e) => {
+            eprintln!("clockctrl: no sleep inhibitor: {e}");
+            return None;
+        }
+    };
     let fd = fds?.get(0).ok()?;
     Some(Inhibitor(fd))
 }

@@ -197,7 +197,7 @@ fn city_row(id: &str) -> Option<gtk::Widget> {
 }
 
 /// Every city the phone knows a time zone for, searchable by city, zone and offset.
-fn city_picker(win: &Window) {
+pub fn city_picker(win: &Window) {
     let col = vbox(6);
     let search = gtk::SearchEntry::builder().placeholder_text(t("Search a city or time zone")).margin_start(12).margin_end(12).margin_top(6).build();
     col.append(&search);

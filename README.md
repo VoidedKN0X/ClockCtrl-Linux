@@ -22,7 +22,7 @@ Part of the Ctrl series by VKNXWorks.
   as long as it rings, and back afterwards), also in Do Not Disturb, show an urgent notification that
   turns the screen on over the lock screen, keep the phone from sleeping while they ring, and are set
   again after a change of time or time zone
-- **Ringing screen** with Snooze and Dismiss; the volume keys snooze. Snooze length, how long an alarm
+- **Ringing screen** with Snooze and Dismiss, also on the notification. Snooze length, how long an alarm
   rings before it goes quiet, and gradually louder sound are in Settings; an alarm that goes quiet leaves
   a **missed alarm** notification. A snoozed alarm shows a notification with Dismiss
 - **Sunrise alarm** (per alarm): 5 to 30 minutes before the alarm, a full-screen page slowly turns from a
@@ -125,7 +125,8 @@ python3 -I scripts/i18n.py table . <android-res> # the translation tables from t
 For checking on a device: `CLOCKCTRL_DATA=<dir>` runs a separate instance with its own data (it never
 talks to the real ClockCtrl or the wake helper), `CLOCKCTRL_QUIT_AFTER=<seconds>` quits it after that
 long, `CLOCKCTRL_TAB=alarms|clock|timer|stopwatch`,
-`CLOCKCTRL_PAGE=you|settings|settings:end|lockon|lockoff|lock|edit:new|edit:<id>|egg`,
+`CLOCKCTRL_PAGE=you|settings|settings:end|lockon|lockoff|lock|edit:new|edit:<id>|cities|sunrise|egg`,
+`CLOCKCTRL_RING_SUM=1` (the dismiss sum opens at once),
 `CLOCKCTRL_24H=0|1` and `CLOCKCTRL_AUTO=ok` (answers the next dialog).
 
 ## Licence
@@ -138,8 +139,8 @@ GPL-3.0, like ClockCtrl.
 every app window, so ClockCtrl shows an urgent notification there instead (it turns the screen on, with
 Snooze and Dismiss), and the ringing window or sunrise page is in front as soon as you unlock; ringing
 before the very first unlock after a restart works once Phosh's session has started (autologin with the
-lock screen). **The volume keys on the lock screen** belong to Phosh, so they snooze only in ClockCtrl's
-ringing window. **A separate alarm volume** doesn't exist in PipeWire: ClockCtrl turns the speaker up to
+lock screen). **Snoozing with the volume keys**: Phosh keeps the volume keys for itself (they change the volume),
+so Snooze is on the ringing screen and the notification. **A separate alarm volume** doesn't exist in PipeWire: ClockCtrl turns the speaker up to
 the alarm volume you pick while it rings (Alarm Stream role) and puts it back after. **Waking from
 suspend** needs root, hence the optional wake helper. **The alarm icon in the status bar** and **Live
 Update timer chips** are Android's; Phosh shows the notifications instead. **Hide in screenshots** and

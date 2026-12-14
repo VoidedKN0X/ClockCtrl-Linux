@@ -206,7 +206,7 @@ fn stop_beep(serial: u64) {
 pub fn stop() {
     let Some(p) = NOW.with(|n| n.borrow_mut().take()) else { return };
     for t in p.timers {
-        t.remove();
+        remove_source(t);
     }
     if let Some(pb) = p.pipeline {
         let _ = pb.set_state(gst::State::Null);
@@ -239,4 +239,11 @@ pub fn pretty(stem: &str) -> String {
     let s = stem.replace(['-', '_'], " ");
     let mut c = s.chars();
     c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+}
+
+/// Removes a main-loop source that may already have ended by itself.
+pub fn remove_source(id: glib::SourceId) {
+    if let Some(s) = glib::MainContext::default().find_source_by_id(&id) {
+        s.destroy();
+    }
 }

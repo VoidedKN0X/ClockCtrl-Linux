@@ -102,7 +102,7 @@ fn ring(r: Ringing, ringtone: Option<&str>, vibrate: bool, gradual: i32) {
         }
     });
     if let Some(old) = LIMIT.with(|l| l.replace(Some(id))) {
-        old.remove();
+        sound::remove_source(old);
     }
     crate::ui::ringing::present();
     events::emit(Event::Ringing);
@@ -144,7 +144,7 @@ fn stop_ringing() {
     system::stop_vibration();
     system::restore_volume();
     if let Some(l) = LIMIT.with(|l| l.borrow_mut().take()) {
-        l.remove();
+        sound::remove_source(l);
     }
     notify::withdraw("ring");
     if let Some(r) = &r {

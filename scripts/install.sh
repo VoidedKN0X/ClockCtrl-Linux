@@ -39,7 +39,9 @@ as_user "set -e
   install -m 755 '$PWD/clockctrl' ~/.local/bin/clockctrl
   sed \"s#^Exec=clockctrl#Exec=\$HOME/.local/bin/clockctrl#\" '$PWD/com.vknxworks.ClockCtrl.desktop' > ~/.local/share/applications/com.vknxworks.ClockCtrl.desktop
   install -m 644 '$PWD/com.vknxworks.ClockCtrl.png' ~/.local/share/icons/hicolor/256x256/apps/
-  gtk4-update-icon-cache -q -t -f ~/.local/share/icons/hicolor 2>/dev/null || true"
+  gtk4-update-icon-cache -q -t -f ~/.local/share/icons/hicolor 2>/dev/null || true
+  mkdir -p ~/.config/autostart
+  printf '[Desktop Entry]\\nType=Application\\nName=ClockCtrl\\nComment=Rings your alarms and timers\\nExec=%s --background\\nIcon=com.vknxworks.ClockCtrl\\nTerminal=false\\nNoDisplay=true\\nX-GNOME-Autostart-enabled=true\\n' \"\$HOME/.local/bin/clockctrl\" > ~/.config/autostart/com.vknxworks.ClockCtrl.Background.desktop"
 
 if [ "$(id -u)" = 0 ]; then
     install -D -m 755 -o root -g root wake/clockctrl-wake /usr/local/libexec/clockctrl-wake

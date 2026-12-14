@@ -42,12 +42,9 @@ fn main() -> glib::ExitCode {
     let _ = rt::rt();
     let _ = gst::init();
     gio::resources_register_include!("clockctrl.gresource").expect("bundled resources");
-    let mut flags = gio::ApplicationFlags::HANDLES_COMMAND_LINE;
-    if data::paths::test_dir().is_some() {
-        // A test run with its own data never talks to the real ClockCtrl.
-        flags |= gio::ApplicationFlags::NON_UNIQUE;
-    }
-    let app = adw::Application::builder().application_id(APP_ID).flags(flags).build();
+    // A test run with its own data is a separate app, so it never talks to the real ClockCtrl.
+    let id = if data::paths::test_dir().is_some() { format!("{APP_ID}.Test") } else { APP_ID.to_string() };
+    let app = adw::Application::builder().application_id(id).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();
     app.connect_startup(|app| {
         app::set(app);
         events::init();

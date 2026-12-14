@@ -48,6 +48,7 @@ pub fn open_named(w: &Window, name: &str) {
                 crate::ui::sunrise::open(a.id, ring - a.sunrise_minutes as i64 * 60_000, ring, false);
             }
         }
+        "cities" => crate::ui::clock::city_picker(w),
         "egg" => crate::ui::egg::fire(w, crate::i18n::t("Exactly 10.00 seconds 🥇")),
         _ => {}
     }
