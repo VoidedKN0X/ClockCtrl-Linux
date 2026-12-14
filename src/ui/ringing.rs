@@ -111,7 +111,7 @@ fn build(w: &adw::ApplicationWindow) {
     i.set_hexpand(true);
     tile.append(&i);
     col.append(&tile);
-    let time = gtk::Label::builder().css_classes(["readout", "ring-time"]).margin_top(24).build();
+    let time = gtk::Label::builder().css_classes(["hero-num", "ring-time"]).margin_top(24).build();
     col.append(&time);
     let title = if r.label.is_empty() { if r.is_timer { t("Time's up") } else { t("Alarm") }.to_string() } else { r.label.clone() };
     col.append(&gtk::Label::builder().label(&title).css_classes(["title-2"]).wrap(true).justify(gtk::Justification::Center).margin_top(8).build());

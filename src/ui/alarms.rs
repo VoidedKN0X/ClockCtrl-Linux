@@ -19,10 +19,10 @@ use crate::ui::window::Window;
 
 pub fn view(win: &Window) -> gtk::Widget {
     let root = vbox(0);
-    let sub = gtk::Label::builder().xalign(0.0).css_classes(["tab-sub"]).build();
+    let sub = gtk::Label::builder().xalign(0.0).wrap(true).css_classes(["ctrl-label"]).build();
     let w = win.clone();
     let add = square_button("list-add-symbolic", t("Add alarm"), move || open_editor(&w, None));
-    root.append(&crate::ui::home::tab_title(t("Alarms"), Some(&sub), Some(add.upcast_ref())));
+    root.append(&crate::ui::home::tab_title(win, t("Alarms"), Some(&sub), Some(add.upcast_ref())));
     let warnings = vbox(6);
     warnings.set_margin_start(12);
     warnings.set_margin_end(12);
@@ -43,7 +43,7 @@ pub fn view(win: &Window) -> gtk::Widget {
             let now = now_ms();
             match d.next_alarm(now) {
                 Some((_, at)) => {
-                    sub.set_label(&f("Next alarm {when}", &[("when", &tz::until_text(at - now))]));
+                    sub.set_label(&f("Next alarm {when}", &[("when", &tz::until_text(at - now))]).to_uppercase());
                     sub.set_visible(true);
                 }
                 None => sub.set_visible(false),
@@ -123,6 +123,8 @@ fn card(win: &Window, a: &Alarm, first_day: i32, now: i64) -> gtk::Widget {
     sw.update_property(&[gtk::accessible::Property::Label(&tz::clock_text(a.hour, a.minute))]);
     let a2 = a.clone();
     sw.connect_state_set(move |_, state| {
+        // A light tick, like the system switches (islandToggle).
+        crate::app::feedback(if state { "button-pressed" } else { "button-released" });
         let x = a2.clone();
         let date = if state { x.date.clone() } else { None };
         ops::save_alarm(Alarm { enabled: state, skip_until: 0, date, ..x });
@@ -444,7 +446,8 @@ pub fn open_editor(win: &Window, id: Option<i32>) {
 
     // The page, with Delete and Save at the top.
     let tv = adw::ToolbarView::new();
-    let hb = adw::HeaderBar::new();
+    let title = if original.is_none() { t("New alarm") } else { t("Edit alarm") };
+    let hb = BackBar::new(title, None);
     let save_b = gtk::Button::builder().icon_name("object-select-symbolic").tooltip_text(t("Save")).css_classes(["square-button", "accent-icon"]).build();
     hb.pack_end(&save_b);
     if let Some(o) = original.clone() {
@@ -459,9 +462,8 @@ pub fn open_editor(win: &Window, id: Option<i32>) {
         del.add_css_class("danger-icon");
         hb.pack_end(&del);
     }
-    tv.add_top_bar(&hb);
+    tv.add_top_bar(&hb.hb);
     tv.set_content(Some(&scrolled(&col)));
-    let title = if original.is_none() { t("New alarm") } else { t("Edit alarm") };
     let page = adw::NavigationPage::builder().title(title).tag("alarm-edit").child(&tv).build();
     {
         let w = win.clone();

@@ -55,14 +55,16 @@ pub struct Settings {
     pub lock_timeout: i64,
     /// System, Light, Dark or Black.
     pub theme: String,
-    /// "Colour from wallpaper": the phone's accent instead of ClockCtrl's teal.
-    pub system_accent: bool,
+    /// "Colour from wallpaper" (on by default since Ctrl Island): the tones come from the phone's
+    /// accent colour instead of ClockCtrl's teal. A new key, so the old switch (off by default
+    /// before) doesn't carry over, as on Android.
+    pub wallpaper_colour: bool,
     pub reduce_transparency: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { week_start: WeekStart::Phone, show_seconds: false, lock_timeout: 0, theme: "system".into(), system_accent: false, reduce_transparency: false }
+        Settings { week_start: WeekStart::Phone, show_seconds: false, lock_timeout: 0, theme: "system".into(), wallpaper_colour: true, reduce_transparency: false }
     }
 }
 

@@ -24,7 +24,7 @@ pub fn view(win: &Window) -> gtk::Widget {
     let root = vbox(0);
     let adding = Rc::new(Cell::new(false));
     let trailing = hbox(0);
-    root.append(&crate::ui::home::tab_title(t("Timer"), None, Some(trailing.upcast_ref())));
+    root.append(&crate::ui::home::tab_title(win, t("Timer"), None, Some(trailing.upcast_ref())));
     let body = vbox(0);
     body.set_vexpand(true);
     root.append(&body);
@@ -134,7 +134,7 @@ fn card(win: &Window, tm: &Timer) -> (gtk::Widget, Rc<dyn Fn(i64)>) {
     del.add_css_class("small");
     top.append(&del);
     c.append(&top);
-    let time = gtk::Label::builder().xalign(0.0).css_classes(["readout", "timer-time"]).build();
+    let time = gtk::Label::builder().xalign(0.0).css_classes(["hero-num", "timer-time"]).build();
     c.append(&time);
     let bar = gtk::ProgressBar::builder().css_classes(["timer-progress"]).build();
     if tm.running() {
@@ -184,7 +184,7 @@ fn input(on_start: Rc<dyn Fn(i64)>) -> gtk::Widget {
     let digits = Rc::new(RefCell::new(String::new()));
     let readout = hbox(4);
     readout.set_halign(gtk::Align::Center);
-    let parts: Vec<gtk::Label> = (0..3).map(|_| gtk::Label::builder().css_classes(["readout", "timer-input"]).build()).collect();
+    let parts: Vec<gtk::Label> = (0..3).map(|_| gtk::Label::builder().css_classes(["hero-num", "timer-input"]).build()).collect();
     for (i, u) in ["h", "m", "s"].iter().enumerate() {
         readout.append(&parts[i]);
         readout.append(&gtk::Label::builder().label(*u).css_classes(["label-strong", "dim-label"]).valign(gtk::Align::End).margin_bottom(10).margin_end(6).build());

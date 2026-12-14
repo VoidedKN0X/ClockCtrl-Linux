@@ -25,6 +25,8 @@ struct Inner {
     win: adw::ApplicationWindow,
     nav: adw::NavigationView,
     toasts: adw::ToastOverlay,
+    /// Over everything: the easter eggs play here.
+    layer: gtk::Overlay,
     pending: RefCell<Vec<Pending>>,
     select_tab: RefCell<Option<Rc<dyn Fn(&str)>>>,
 }
@@ -38,7 +40,9 @@ impl Window {
         let nav = adw::NavigationView::new();
         let toasts = adw::ToastOverlay::new();
         toasts.set_child(Some(&nav));
-        let win = adw::ApplicationWindow::builder().application(app).title("ClockCtrl").default_width(400).default_height(800).width_request(360).height_request(294).content(&toasts).build();
+        let layer = gtk::Overlay::new();
+        layer.set_child(Some(&toasts));
+        let win = adw::ApplicationWindow::builder().application(app).title("ClockCtrl").default_width(400).default_height(800).width_request(360).height_request(294).content(&layer).build();
         win.connect_close_request(|_| {
             lock::left_app();
             CURRENT.with(|c| c.replace(None));
@@ -55,7 +59,7 @@ impl Window {
                 me.show_lock();
             }
         });
-        let this = Self(Rc::new(Inner { win, nav, toasts, pending: RefCell::new(vec![]), select_tab: RefCell::new(None) }));
+        let this = Self(Rc::new(Inner { win, nav, toasts, layer, pending: RefCell::new(vec![]), select_tab: RefCell::new(None) }));
         CURRENT.with(|c| c.replace(Some(this.clone())));
         this
     }
@@ -68,6 +72,9 @@ impl Window {
     }
     pub fn widget(&self) -> &adw::ApplicationWindow {
         &self.0.win
+    }
+    pub fn layer(&self) -> &gtk::Overlay {
+        &self.0.layer
     }
     pub fn nav(&self) -> &adw::NavigationView {
         &self.0.nav

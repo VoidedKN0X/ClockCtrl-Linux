@@ -15,34 +15,93 @@ use crate::i18n::{f, t};
 use crate::ui::widgets::*;
 use crate::ui::window::Window;
 
-/// The Pulse ring: a track and an accent arc for [fraction] (0..1).
-fn ring(fraction: Rc<std::cell::Cell<f64>>) -> gtk::DrawingArea {
-    let a = gtk::DrawingArea::builder().content_width(260).content_height(260).css_classes(["pulse-ring"]).halign(gtk::Align::Center).build();
-    a.set_draw_func(move |area, cr, w, h| {
+/// The Pulse ring (CtrlHeroRing): a 236 ring with an 18 stroke, the track all round and the lit
+/// part in the accent, lighter halfway round, with a soft glow under it. Moves to a new [fraction]
+/// over 900 ms, as the Android ring animates; the returned setter starts that move.
+fn ring() -> (gtk::DrawingArea, Rc<dyn Fn(f64)>) {
+    const SIZE: i32 = 236;
+    const STROKE: f64 = 18.0;
+    let area = gtk::DrawingArea::builder().content_width(SIZE).content_height(SIZE).halign(gtk::Align::Center).build();
+    let shown = Rc::new(std::cell::Cell::new(0.0f64));
+    let sh = shown.clone();
+    area.set_draw_func(move |_, cr, w, h| {
+        let pal = crate::theme::palette();
         let size = w.min(h) as f64;
         let (cx, cy) = (w as f64 / 2.0, h as f64 / 2.0);
-        let r = size / 2.0 - 10.0;
-        let accent = area.color();
-        cr.set_line_width(10.0);
-        cr.set_line_cap(gtk::cairo::LineCap::Round);
-        cr.set_source_rgba(accent.red() as f64, accent.green() as f64, accent.blue() as f64, 0.16);
+        let r = size / 2.0 - (STROKE / 2.0 + 8.0);
+        let set = |c: crate::theme::Rgb, a: f64| cr.set_source_rgba(c.0 as f64, c.1 as f64, c.2 as f64, a);
+        set(pal.ring_track, 1.0);
+        cr.set_line_width(STROKE);
         cr.arc(cx, cy, r, 0.0, std::f64::consts::TAU);
         let _ = cr.stroke();
-        let fr = fraction.get().clamp(0.0, 1.0);
-        if fr > 0.0 {
-            let start = -std::f64::consts::FRAC_PI_2;
-            // A soft glow under the arc.
-            cr.set_line_width(18.0);
-            cr.set_source_rgba(accent.red() as f64, accent.green() as f64, accent.blue() as f64, 0.18);
-            cr.arc(cx, cy, r, start, start + fr * std::f64::consts::TAU);
+        let sweep = sh.get() * std::f64::consts::TAU;
+        if sweep <= 0.0 {
+            return;
+        }
+        let start = -std::f64::consts::FRAC_PI_2;
+        let light = pal.glow.lerp(crate::theme::Rgb(1.0, 1.0, 1.0), 0.45);
+        // The glow: wide, faint strokes under the ring, in place of Compose's 14dp blur.
+        let glow = if pal.dark { 0.55 } else { 0.35 };
+        cr.set_line_cap(gtk::cairo::LineCap::Round);
+        for (extra, a) in [(26.0, 0.10), (16.0, 0.16), (8.0, 0.24)] {
+            set(pal.glow, glow * a);
+            cr.set_line_width(STROKE + extra);
+            cr.arc(cx, cy, r, start, start + sweep);
             let _ = cr.stroke();
-            cr.set_line_width(10.0);
-            cr.set_source_rgba(accent.red() as f64, accent.green() as f64, accent.blue() as f64, 1.0);
-            cr.arc(cx, cy, r, start, start + fr * std::f64::consts::TAU);
+        }
+        // Drawn in short pieces so the colour runs along the ring (a sweep gradient): accent,
+        // lighter halfway round, accent.
+        cr.set_line_width(STROKE);
+        let n = ((sweep / std::f64::consts::TAU) * 120.0).ceil().max(1.0) as usize;
+        for i in 0..n {
+            let a0 = start + sweep * i as f64 / n as f64;
+            let a1 = start + sweep * (i + 1) as f64 / n as f64;
+            let pos = ((a0 + a1) / 2.0 - start) / std::f64::consts::TAU;
+            let f = 1.0 - (pos * 2.0 - 1.0).abs();
+            set(pal.glow.lerp(light, f as f32), 1.0);
+            cr.set_line_cap(if i > 0 && i + 1 < n { gtk::cairo::LineCap::Butt } else { gtk::cairo::LineCap::Round });
+            cr.arc(cx, cy, r, a0, a1 + 0.002);
             let _ = cr.stroke();
         }
     });
-    a
+    // Eases towards the target (tween 900 ms): fills up when the tab opens, then follows the clock.
+    // (from, to, started); the frame clock only runs while the ring moves.
+    let anim = Rc::new(std::cell::Cell::new((0.0f64, 0.0f64, std::time::Instant::now())));
+    let moving = Rc::new(std::cell::Cell::new(false));
+    let set: Rc<dyn Fn(f64)> = {
+        let (area, anim, moving) = (area.downgrade(), anim.clone(), moving.clone());
+        Rc::new(move |target: f64| {
+            let target = target.clamp(0.0, 1.0);
+            if (anim.get().1 - target).abs() < 1e-6 {
+                return;
+            }
+            anim.set((shown.get(), target, std::time::Instant::now()));
+            let Some(area) = area.upgrade() else { return };
+            if moving.replace(true) {
+                return;
+            }
+            let (anim, moving, shown) = (anim.clone(), moving.clone(), shown.clone());
+            area.add_tick_callback(move |a, _| {
+                let (from, to, began) = anim.get();
+                let p = (began.elapsed().as_secs_f64() / 0.9).min(1.0);
+                shown.set(from + (to - from) * (1.0 - (1.0 - p).powi(3)));
+                a.queue_draw();
+                if p >= 1.0 {
+                    moving.set(false);
+                    gtk::glib::ControlFlow::Break
+                } else {
+                    gtk::glib::ControlFlow::Continue
+                }
+            });
+        })
+    };
+    let a2 = area.downgrade();
+    crate::theme::on_change(move || {
+        if let Some(a) = a2.upgrade() {
+            a.queue_draw();
+        }
+    });
+    (area, set)
 }
 
 pub fn view(win: &Window) -> gtk::Widget {
@@ -51,55 +110,70 @@ pub fn view(win: &Window) -> gtk::Widget {
     let add = square_button("list-add-symbolic", t("Add city"), move || city_picker(&w));
     let col = vbox(10);
     col.set_margin_bottom(24);
-    col.append(&crate::ui::home::tab_title(t("Clock"), None, Some(add.upcast_ref())));
+    col.append(&crate::ui::home::tab_title(win, t("Clock"), None, Some(add.upcast_ref())));
 
-    // The hero.
-    let fraction = Rc::new(std::cell::Cell::new(0.0));
+    // The hero (PulseRingHero): the time and the place inside the ring, the date and the next alarm under it.
     let hero = gtk::Overlay::new();
-    let area = ring(fraction.clone());
+    hero.add_css_class("pulse-hero");
+    let (area, set_fraction) = ring();
     hero.set_child(Some(&area));
-    let inner = vbox(2);
+    hero.set_halign(gtk::Align::Center);
+    let inner = vbox(0);
     inner.set_halign(gtk::Align::Center);
     inner.set_valign(gtk::Align::Center);
-    let place = gtk::Label::builder().css_classes(["hero-place"]).build();
-    let time_row = hbox(4);
+    inner.set_margin_start(36);
+    inner.set_margin_end(36);
+    let time_row = hbox(2);
     time_row.set_halign(gtk::Align::Center);
-    let time = gtk::Label::builder().css_classes(["readout", "hero-time"]).build();
-    let unit = gtk::Label::builder().css_classes(["label-strong"]).valign(gtk::Align::End).margin_bottom(10).build();
+    let time = gtk::Label::builder().css_classes(["hero-num", "hero-time"]).build();
+    let unit = gtk::Label::builder().css_classes(["hero-unit"]).valign(gtk::Align::End).margin_bottom(8).build();
     time_row.append(&time);
     time_row.append(&unit);
-    inner.append(&place);
+    let place = gtk::Label::builder().css_classes(["hero-place"]).wrap(true).lines(2).justify(gtk::Justification::Center).build();
     inner.append(&time_row);
+    inner.append(&place);
     hero.add_overlay(&inner);
-    col.append(&hero);
-    let date = gtk::Label::builder().css_classes(["hero-date"]).wrap(true).justify(gtk::Justification::Center).build();
-    let next = gtk::Label::builder().css_classes(["mono", "dim-label"]).build();
-    col.append(&date);
-    col.append(&next);
+    let date = gtk::Label::builder().css_classes(["hero-date"]).wrap(true).justify(gtk::Justification::Center).margin_top(14).margin_start(20).margin_end(20).build();
+    let next = gtk::Label::builder().css_classes(["hero-sub"]).wrap(true).justify(gtk::Justification::Center).margin_start(20).margin_end(20).build();
+    let hero_col = vbox(0);
+    hero_col.set_margin_top(14);
+    hero_col.set_margin_bottom(14);
+    hero_col.append(&hero);
+    hero_col.append(&date);
+    hero_col.append(&next);
+    col.append(&hero_col);
 
     let cities = vbox(10);
-    cities.set_margin_start(12);
-    cities.set_margin_end(12);
-    cities.set_margin_top(8);
+    cities.set_margin_start(20);
+    cities.set_margin_end(20);
     col.append(&cities);
     let sc = scrolled(&col);
     sc.add_css_class("tab-content");
     root.append(&sc);
 
     let tick: Rc<dyn Fn()> = {
-        let (place, time, unit, date, next, area, fraction) = (place.clone(), time.clone(), unit.clone(), date.clone(), next.clone(), area.clone(), fraction.clone());
+        let (place, time, unit, date, next, set_fraction) = (place.clone(), time.clone(), unit.clone(), date.clone(), next.clone(), set_fraction.clone());
         Rc::new(move || {
             let s = settings::load();
             let now = now_ms();
             let local = tz::local_at(now);
             let (tx, ap) = tz::clock_parts(local.hour(), local.minute());
-            time.set_label(&if s.show_seconds { format!("{tx}:{:02}", local.second()) } else { tx });
-            unit.set_label(ap.unwrap_or(""));
+            let value = if s.show_seconds { format!("{tx}:{:02}", local.second()) } else { tx };
+            // The number shrinks to fit inside the ring when it's long (TextAutoSize).
+            time.remove_css_class("fit");
+            time.remove_css_class("fit-more");
+            let len = value.chars().count() + ap.map(|a| a.chars().count() + 1).unwrap_or(0);
+            if len > 10 {
+                time.add_css_class("fit-more");
+            } else if len > 6 {
+                time.add_css_class("fit");
+            }
+            time.set_label(&value);
+            unit.set_label(&ap.map(|a| format!(" {a}")).unwrap_or_default());
             unit.set_visible(ap.is_some());
             // Easter egg: at 13:37 the clock admits it's leet.
             place.set_label(&if local.hour() == 13 && local.minute() == 37 { t("13:37 · leet 😎").to_string() } else { tz::city_name(&tz::local_id()) });
-            fraction.set(if s.show_seconds { local.second() as f64 / 60.0 } else { local.minute() as f64 / 60.0 });
-            area.queue_draw();
+            set_fraction(if s.show_seconds { local.second() as f64 / 60.0 } else { local.minute() as f64 / 60.0 });
             date.set_label(&tz::date_full(&local));
             match store::get().next_alarm(now) {
                 Some((_, at)) => {

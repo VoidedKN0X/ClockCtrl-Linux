@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! The tabs on the floating glass tab bar (AppRoot.kt): Alarms, Clock, Timer and Stopwatch. The
+//! The tabs on the floating tab bar (AppRoot.kt): Alarms, Clock, Timer and Stopwatch. The
 //! profile picture at the top right of every tab opens You (Settings and About).
 
 use std::rc::Rc;
@@ -17,53 +17,90 @@ pub fn profile_button(win: &Window) -> gtk::Widget {
     b.connect_clicked(move |_| w.push(&crate::ui::you::page(&w)));
     let o = gtk::Overlay::new();
     o.set_child(Some(&b));
-    if crate::data::lock::enabled() {
-        let badge = gtk::Box::builder().css_classes(["profile-badge"]).halign(gtk::Align::End).valign(gtk::Align::Start).can_target(false).build();
-        o.add_overlay(&badge);
-    }
+    // CtrlAvatar: a small accent square at the bottom right, edged in the background tone.
+    let badge = gtk::Box::builder().css_classes(["profile-badge"]).halign(gtk::Align::End).valign(gtk::Align::End).can_target(false).visible(crate::data::lock::enabled()).build();
+    o.add_overlay(&badge);
+    let bd = badge.clone();
+    crate::events::on(crate::events::Event::Settings, &o, move || bd.set_visible(crate::data::lock::enabled()));
+    o.connect_map(move |_| badge.set_visible(crate::data::lock::enabled()));
     o.set_valign(gtk::Align::Center);
     o.upcast()
 }
 
-/// The top of a tab: the wordmark and the profile picture.
-pub fn tab_bar(win: &Window) -> adw::HeaderBar {
-    let h = adw::HeaderBar::builder().show_title(false).show_end_title_buttons(false).show_start_title_buttons(false).build();
-    h.pack_start(&gtk::Label::builder().label("ClockCtrl").css_classes(["wordmark"]).build());
-    h.pack_end(&profile_button(win));
-    h
-}
-
-/// The big title of a tab (TabTitle): the title, an optional line under it and a button.
-pub fn tab_title(title: &str, sub: Option<&gtk::Label>, trailing: Option<&gtk::Widget>) -> gtk::Box {
-    let row = hbox(12);
-    row.set_margin_start(16);
-    row.set_margin_end(12);
-    row.set_margin_top(4);
-    row.set_margin_bottom(6);
-    let v = vbox(2);
-    v.set_hexpand(true);
-    v.set_valign(gtk::Align::Center);
-    v.append(&gtk::Label::builder().label(title).xalign(0.0).css_classes(["tab-title"]).wrap(true).build());
-    if let Some(s) = sub {
-        v.append(s);
-    }
-    row.append(&v);
+/// The top of a tab (TabTitle): the "ClockCtrl" wordmark with the tab's buttons and the profile
+/// picture on its right, then an optional mono label (the next alarm) and the tab's title.
+pub fn tab_title(win: &Window, title: &str, label: Option<&gtk::Label>, trailing: Option<&gtk::Widget>) -> gtk::Box {
+    let col = vbox(0);
+    col.add_css_class("tab-head");
+    let top = hbox(10);
+    top.set_size_request(-1, 44);
+    let wm = gtk::Label::builder().label("ClockCtrl").xalign(0.0).hexpand(true).valign(gtk::Align::Center).css_classes(["wordmark"]).build();
+    top.append(&wm);
     if let Some(tr) = trailing {
         tr.set_valign(gtk::Align::Center);
-        row.append(tr);
+        top.append(tr);
     }
-    row
+    top.append(&profile_button(win));
+    col.append(&top);
+    if let Some(l) = label {
+        l.set_margin_top(2);
+        col.append(l);
+    }
+    let tl = gtk::Label::builder().label(title).xalign(0.0).css_classes(["tab-title"]).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).build();
+    tl.set_margin_top(if label.is_some() { 6 } else { 2 });
+    col.append(&tl);
+    col
+}
+
+/// The tab buttons (CtrlBottomBar): the selected one is a soft pill of a deeper accent tone with its
+/// icon and name, the others show just their icon; a light tick when the tab changes.
+fn tab_buttons(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'static str)], bar: &gtk::Box) {
+    let mut parts: Vec<(&'static str, gtk::Button, gtk::Label)> = vec![];
+    for (name, title, icon_name) in tabs {
+        let img = gtk::Image::from_icon_name(icon_name);
+        img.set_pixel_size(20);
+        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).build();
+        let inner = hbox(8);
+        inner.set_halign(gtk::Align::Center);
+        inner.append(&img);
+        inner.append(&label);
+        let b = gtk::Button::builder().child(&inner).css_classes(["ctrl-tab"]).tooltip_text(*title).build();
+        b.update_property(&[gtk::accessible::Property::Label(title)]);
+        let (st, n) = (stack.clone(), *name);
+        b.connect_clicked(move |_| {
+            if st.visible_child_name().as_deref() != Some(n) {
+                crate::app::feedback("button-pressed");
+            }
+            st.set_visible_child_name(n);
+        });
+        bar.append(&b);
+        parts.push((name, b, label));
+    }
+    let update = move |st: &adw::ViewStack| {
+        let cur = st.visible_child_name();
+        for (name, b, label) in &parts {
+            let sel = cur.as_deref() == Some(*name);
+            if sel {
+                b.add_css_class("selected");
+            } else {
+                b.remove_css_class("selected");
+            }
+            label.set_visible(sel);
+            b.set_has_tooltip(!sel);
+        }
+    };
+    update(stack);
+    stack.connect_visible_child_name_notify(update);
 }
 
 pub fn page(win: &Window) -> adw::NavigationPage {
     let stack = adw::ViewStack::new();
-    let tabs = [
+    let tabs: [(&'static str, &'static str, &'static str); 4] = [
         ("alarms", t("Alarms"), "alarm-symbolic"),
         ("clock", t("Clock"), "clockctrl-public-symbolic"),
         ("timer", t("Timer"), "clockctrl-timer-symbolic"),
         ("stopwatch", t("Stopwatch"), "clockctrl-timelapse-symbolic"),
     ];
-    let mut headers = vec![];
     for (name, title, icon) in tabs {
         let content: gtk::Widget = match name {
             "alarms" => crate::ui::alarms::view(win),
@@ -71,31 +108,30 @@ pub fn page(win: &Window) -> adw::NavigationPage {
             "timer" => crate::ui::timer::view(win),
             _ => crate::ui::stopwatch::view(win),
         };
-        let header = tab_bar(win);
-        let tv = adw::ToolbarView::new();
-        tv.add_top_bar(&header);
-        tv.set_content(Some(&content));
-        stack.add_titled_with_icon(&tv, Some(name), title, icon);
-        headers.push(header);
+        stack.add_titled_with_icon(&content, Some(name), title, icon);
     }
-    let switcher = adw::ViewSwitcher::builder().stack(&stack).policy(adw::ViewSwitcherPolicy::Narrow).build();
-    let bar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    // Phones: the floating pill at the bottom, only as wide as its tabs, in the see-through bar tone.
+    let bar = hbox(2);
     bar.add_css_class("ctrl-tabbar");
     bar.set_halign(gtk::Align::Center);
     bar.set_valign(gtk::Align::End);
-    bar.append(&switcher);
+    tab_buttons(&stack, &tabs, &bar);
     let overlay = gtk::Overlay::new();
     overlay.set_child(Some(&stack));
     overlay.add_overlay(&bar);
-    // Tablets and landscape: the tabs move to the header (Android's side rail).
-    let wide = adw::Breakpoint::new(adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MinWidth, 700.0, adw::LengthUnit::Sp));
+    // Tablets and landscape: the tabs move to a rail on the left (Android's NavigationRail).
+    let rail = vbox(6);
+    rail.add_css_class("ctrl-rail");
+    rail.set_valign(gtk::Align::End);
+    rail.set_visible(false);
+    tab_buttons(&stack, &tabs, &rail);
+    let root = hbox(0);
+    root.append(&rail);
+    overlay.set_hexpand(true);
+    root.append(&overlay);
+    let wide = adw::Breakpoint::new(adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MinWidth, 600.0, adw::LengthUnit::Sp));
     wide.add_setter(&bar, "visible", Some(&false.to_value()));
-    for h in &headers {
-        let top = adw::ViewSwitcher::builder().stack(&stack).policy(adw::ViewSwitcherPolicy::Wide).visible(false).build();
-        h.set_title_widget(Some(&top));
-        h.set_show_title(true);
-        wide.add_setter(&top, "visible", Some(&true.to_value()));
-    }
+    wide.add_setter(&rail, "visible", Some(&true.to_value()));
     win.widget().add_breakpoint(wide);
     {
         let s = stack.clone();
@@ -110,5 +146,5 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         let w = win.clone();
         gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(600), move || crate::ui::you::open_named(&w, &p));
     }
-    adw::NavigationPage::builder().title("ClockCtrl").tag("home").child(&overlay).build()
+    adw::NavigationPage::builder().title("ClockCtrl").tag("home").child(&root).build()
 }

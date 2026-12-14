@@ -51,11 +51,13 @@ Part of the Ctrl series by VKNXWorks.
   own settings after you confirm with your phone's password, and keeps your alarms
 - **English, Dutch, French and German**, following the phone's language; 24 or 12 hours following the
   phone's clock setting; the week starting on the phone's day, Monday, Saturday or Sunday
-- **Ctrl / Pulse look**, shared by every Ctrl app: dark (true black) and light, following Phosh's
-  dark-style setting or chosen (System, Light, Dark, Black), ClockCtrl's teal accent or the phone's own
-  ("Colour from wallpaper"), Reduce transparency, the floating tab bar, and the tabs moving to the header
-  on wide screens
-- A hidden easter egg or two
+- **Ctrl Tonal look**, shared by every Ctrl app (as in ClockCtrl 0.12 for Android): every screen in deep
+  tones of one colour (soft light ones in light mode), worked out from the phone's accent colour with
+  "Colour from wallpaper" (on by default) or from ClockCtrl's own teal; cards as solid rounded blocks,
+  the Pulse ring around the time on the Clock tab, a floating pill tab bar (a rail on the left on wide
+  screens), accent switches that tick, system fonts only. Dark or light follows Phosh's dark-style
+  setting or is chosen (System, Light, Dark, Black); Reduce transparency makes the tab bar solid
+- Hidden easter eggs: the clock at 13:37, and stopping the stopwatch at exactly 10.00 seconds
 
 ## Install
 
@@ -120,6 +122,7 @@ PHONE=user@172.16.42.1 scripts/install-phone.sh  # build and install into the ph
 CLOCKCTRL_DATA=/tmp/clock-test cargo run         # run on this computer with test data
 cargo test                                       # the unit tests (the Android app's, ported)
 python3 -I scripts/i18n.py table . <android-res> # the translation tables from the Android app's strings
+python3 -I scripts/make-icon.py <android-res>/ data/icons/com.vknxworks.ClockCtrl.png night  # the app icon
 ```
 
 For checking on a device: `CLOCKCTRL_DATA=<dir>` runs a separate instance with its own data (it never
@@ -150,6 +153,7 @@ imported). **Android's notification, full-screen and exact-alarm permissions** m
 notification switches (the Alarms tab warns and turns them back on) and the wake helper. **The phone's
 screen lock for "Forgot PIN?"** maps to the phone's own password prompt (polkit). **Android's ringtone
 picker** maps to ClockCtrl's own list of the phone's sounds plus any sound file you pick. **Per-app
-language** is an Android setting; ClockCtrl follows the phone's language. **The bundled JetBrains Mono
-font** isn't bundled (to keep the app small): it's used when installed, otherwise the phone's monospace
-font.
+language** is an Android setting; ClockCtrl follows the phone's language. **The tab bar's blur**: GTK can't blur what scrolls under a widget, so the
+floating tab bar is see-through in its bar tone without the blur. **Colour from wallpaper** takes the
+accent colour chosen in the phone's settings (Phosh has no wallpaper colours like Material You) and works
+out the tones from it, as Android does with the app's own colour.

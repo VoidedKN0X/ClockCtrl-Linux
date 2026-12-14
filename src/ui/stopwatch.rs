@@ -27,11 +27,11 @@ fn big(text: &str, icon_name: &str, accent: bool, on: impl Fn() + 'static) -> gt
 
 pub fn view(win: &Window) -> gtk::Widget {
     let root = vbox(0);
-    root.append(&crate::ui::home::tab_title(t("Stopwatch"), None, None));
+    root.append(&crate::ui::home::tab_title(win, t("Stopwatch"), None, None));
     let top = vbox(6);
     top.set_margin_start(12);
     top.set_margin_end(12);
-    let readout = gtk::Label::builder().css_classes(["readout", "watch-time"]).build();
+    let readout = gtk::Label::builder().css_classes(["hero-num", "watch-time"]).build();
     let lap_line = gtk::Label::builder().css_classes(["mono", "dim-label"]).build();
     top.append(&readout);
     top.append(&lap_line);

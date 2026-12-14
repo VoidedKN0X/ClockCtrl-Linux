@@ -66,7 +66,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     let card = hbox(16);
     card.set_margin_top(10);
     card.set_margin_bottom(14);
-    card.set_margin_start(4);
+    card.set_margin_start(8);
     let tile = gtk::Box::builder().css_classes(["avatar-tile"]).build();
     let i = icon("clockctrl-phone-symbolic", 30, &[]);
     i.set_hexpand(true);
@@ -74,7 +74,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     card.append(&tile);
     let who = vbox(4);
     who.set_valign(gtk::Align::Center);
-    let name = gtk::Label::builder().label(device_name()).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["title-2"]).build();
+    let name = gtk::Label::builder().label(device_name()).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["you-name"]).build();
     who.append(&name);
     who.append(&label(t("Offline · nothing leaves this phone"), &["mono", "dim-label"]));
     card.append(&who);
@@ -107,9 +107,14 @@ pub fn page(win: &Window) -> adw::NavigationPage {
 
     // A close button and a mono PROFILE label, like every Ctrl app's profile page.
     let tv = adw::ToolbarView::new();
-    let hb = adw::HeaderBar::new();
-    hb.set_title_widget(Some(&ctrl_label(t("Profile"))));
-    tv.add_top_bar(&hb);
+    let hb = BackBar::with_icon("", "window-close-symbolic", t("Back"), None);
+    let mid = ctrl_label(t("Profile"));
+    mid.set_halign(gtk::Align::Center);
+    mid.set_hexpand(true);
+    hb.hb.set_title_widget(Some(&mid));
+    // Room on the right as wide as the close button, so the label sits in the middle.
+    hb.pack_end(&gtk::Box::builder().width_request(44).build());
+    tv.add_top_bar(&hb.hb);
     tv.set_content(Some(&scrolled(&col)));
     adw::NavigationPage::builder().title(t("You")).tag("you").child(&tv).build()
 }

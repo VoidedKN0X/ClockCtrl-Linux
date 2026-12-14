@@ -52,8 +52,7 @@ fn main() -> glib::ExitCode {
             gtk::IconTheme::for_display(&display).add_resource_path("/com/vknxworks/ClockCtrl/icons");
         }
         let s = data::settings::load();
-        theme::init("/com/vknxworks/ClockCtrl", &s.theme);
-        theme::set_options(s.system_accent, s.reduce_transparency);
+        theme::init("/com/vknxworks/ClockCtrl", &s.theme, s.wallpaper_colour, s.reduce_transparency);
         install_actions(app);
         // A clock app keeps running: alarms must ring with the window closed.
         std::mem::forget(app.hold());

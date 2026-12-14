@@ -2,8 +2,6 @@
 <gresources>
   <gresource prefix="/com/vknxworks/ClockCtrl">
     <file alias="style.css">style.css</file>
-    <file alias="theme-light.css">theme-light.css</file>
-    <file alias="theme-dark.css">theme-dark.css</file>
     <file alias="icons/scalable/actions/clockctrl-alarm-add-symbolic.svg">icons/scalable/actions/clockctrl-alarm-add-symbolic.svg</file>
     <file alias="icons/scalable/actions/clockctrl-alarm-off-symbolic.svg">icons/scalable/actions/clockctrl-alarm-off-symbolic.svg</file>
     <file alias="icons/scalable/actions/clockctrl-backspace-symbolic.svg">icons/scalable/actions/clockctrl-backspace-symbolic.svg</file>

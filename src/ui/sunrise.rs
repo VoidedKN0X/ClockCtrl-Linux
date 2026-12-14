@@ -88,7 +88,7 @@ pub fn open(id: i32, start: i64, ring_at: i64, take_over: bool) {
     col.set_vexpand(true);
     col.append(&gtk::Box::builder().vexpand(true).build());
     col.append(&icon("daytime-sunrise-symbolic", 40, &["sun-fg"]));
-    let time = gtk::Label::builder().css_classes(["readout", "ring-time", "sun-fg"]).margin_top(20).build();
+    let time = gtk::Label::builder().css_classes(["hero-num", "ring-time", "sun-fg"]).margin_top(20).build();
     col.append(&time);
     col.append(&gtk::Label::builder().label(&label).css_classes(["title-2", "sun-fg"]).wrap(true).justify(gtk::Justification::Center).margin_top(8).build());
     col.append(&gtk::Label::builder().label(f("Alarm at {time}", &[("time", &tz::time_text(ring_at))])).css_classes(["mono", "sun-fg"]).margin_top(6).build());
