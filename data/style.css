@@ -91,7 +91,9 @@ progressbar > trough > progress { background: var(--accent-bg-color); }
 
 /* Sub screen top bars (ScreenTopBar): a 44 square back button with a thin edge, the title on the left
    (titleLarge), actions on the right. */
-headerbar.ctrl-backbar { padding: 12px 14px 8px 20px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }
+/* With the header bar's own 6 a side: the back square 20 from the left, the last action 20 from the right
+   (ScreenTopBar: Gutter on both sides). */
+headerbar.ctrl-backbar { padding: 12px 14px 8px 14px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }
 headerbar.ctrl-backbar .start > button.square-button { margin-right: 14px; }
 headerbar.ctrl-backbar .square-button image { -gtk-icon-size: 20px; }
 headerbar.ctrl-backbar .end > button { margin-left: 8px; }
