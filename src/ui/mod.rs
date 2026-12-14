@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 pub mod alarms;
+pub mod blurbar;
 pub mod clock;
 pub mod egg;
+pub mod frametest;
+pub mod glow;
 pub mod home;
 pub mod lock;
 pub mod ringing;

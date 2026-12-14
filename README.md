@@ -54,9 +54,10 @@ Part of the Ctrl series by VKNXWorks.
 - **Ctrl Tonal look**, shared by every Ctrl app (as in ClockCtrl 0.12 for Android): every screen in deep
   tones of one colour (soft light ones in light mode), worked out from the phone's accent colour with
   "Colour from wallpaper" (on by default) or from ClockCtrl's own teal; cards as solid rounded blocks,
-  the Pulse ring around the time on the Clock tab, a floating pill tab bar (a rail on the left on wide
-  screens), accent switches that tick, system fonts only. Dark or light follows Phosh's dark-style
+  the Pulse ring around the time on the Clock tab, a floating pill tab bar over a blur of what scrolls
+  under it (a rail on the left on wide screens), accent switches that tick, system fonts only. Dark or light follows Phosh's dark-style
   setting or is chosen (System, Light, Dark, Black); Reduce transparency makes the tab bar solid
+  and blurs nothing
 - Hidden easter eggs: the clock at 13:37, and stopping the stopwatch at exactly 10.00 seconds
 
 ## Install
@@ -130,7 +131,9 @@ talks to the real ClockCtrl or the wake helper), `CLOCKCTRL_QUIT_AFTER=<seconds>
 long, `CLOCKCTRL_TAB=alarms|clock|timer|stopwatch`,
 `CLOCKCTRL_PAGE=you|settings|settings:end|lockon|lockoff|lock|edit:new|edit:<id>|cities|sunrise|egg`,
 `CLOCKCTRL_RING_SUM=1` (the dismiss sum opens at once),
-`CLOCKCTRL_24H=0|1` and `CLOCKCTRL_AUTO=ok` (answers the next dialog).
+`CLOCKCTRL_24H=0|1` and `CLOCKCTRL_AUTO=ok` (answers the next dialog). `CLOCKCTRL_TEST_FRAMES=12`
+scrolls the visible list for 4 s after 12 s and prints the frame times (`CTRL_BLUR=0` turns the blur
+behind the tab bar off, `CTRL_BLUR_RADIUS=<px>` changes its radius).
 
 ## Licence
 
@@ -153,7 +156,6 @@ imported). **Android's notification, full-screen and exact-alarm permissions** m
 notification switches (the Alarms tab warns and turns them back on) and the wake helper. **The phone's
 screen lock for "Forgot PIN?"** maps to the phone's own password prompt (polkit). **Android's ringtone
 picker** maps to ClockCtrl's own list of the phone's sounds plus any sound file you pick. **Per-app
-language** is an Android setting; ClockCtrl follows the phone's language. **The tab bar's blur**: GTK can't blur what scrolls under a widget, so the
-floating tab bar is see-through in its bar tone without the blur. **Colour from wallpaper** takes the
+language** is an Android setting; ClockCtrl follows the phone's language. **Colour from wallpaper** takes the
 accent colour chosen in the phone's settings (Phosh has no wallpaper colours like Material You) and works
 out the tones from it, as Android does with the app's own colour.

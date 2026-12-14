@@ -18,12 +18,13 @@ use crate::ui::window::Window;
 /// The Pulse ring (CtrlHeroRing): a 236 ring with an 18 stroke, the track all round and the lit
 /// part in the accent, lighter halfway round, with a soft glow under it. Moves to a new [fraction]
 /// over 900 ms, as the Android ring animates; the returned setter starts that move.
-fn ring() -> (gtk::DrawingArea, Rc<dyn Fn(f64)>) {
+fn ring() -> (gtk::Widget, Rc<dyn Fn(f64)>) {
     const SIZE: i32 = 236;
     const STROKE: f64 = 18.0;
     let area = gtk::DrawingArea::builder().content_width(SIZE).content_height(SIZE).halign(gtk::Align::Center).build();
     let shown = Rc::new(std::cell::Cell::new(0.0f64));
     let sh = shown.clone();
+    let sg = shown.clone();
     area.set_draw_func(move |_, cr, w, h| {
         let pal = crate::theme::palette();
         let size = w.min(h) as f64;
@@ -40,15 +41,6 @@ fn ring() -> (gtk::DrawingArea, Rc<dyn Fn(f64)>) {
         }
         let start = -std::f64::consts::FRAC_PI_2;
         let light = pal.glow.lerp(crate::theme::Rgb(1.0, 1.0, 1.0), 0.45);
-        // The glow: wide, faint strokes under the ring, in place of Compose's 14dp blur.
-        let glow = if pal.dark { 0.55 } else { 0.35 };
-        cr.set_line_cap(gtk::cairo::LineCap::Round);
-        for (extra, a) in [(26.0, 0.10), (16.0, 0.16), (8.0, 0.24)] {
-            set(pal.glow, glow * a);
-            cr.set_line_width(STROKE + extra);
-            cr.arc(cx, cy, r, start, start + sweep);
-            let _ = cr.stroke();
-        }
         // Drawn in short pieces so the colour runs along the ring (a sweep gradient): accent,
         // lighter halfway round, accent.
         cr.set_line_width(STROKE);
@@ -101,7 +93,32 @@ fn ring() -> (gtk::DrawingArea, Rc<dyn Fn(f64)>) {
             a.queue_draw();
         }
     });
-    (area, set)
+    // The glow: a copy of the lit part at 55% (35% in light) under the ring, blurred 14 (glow.rs).
+    let glow = crate::ui::glow::Glow::new(&area, 14.0, move |cr, w, h| {
+        let sweep = sg.get() * std::f64::consts::TAU;
+        if sweep <= 0.0 {
+            return;
+        }
+        let pal = crate::theme::palette();
+        let (cx, cy) = (w as f64 / 2.0, h as f64 / 2.0);
+        let r = w.min(h) as f64 / 2.0 - (STROKE / 2.0 + 8.0);
+        let start = -std::f64::consts::FRAC_PI_2;
+        let light = pal.glow.lerp(crate::theme::Rgb(1.0, 1.0, 1.0), 0.45);
+        let alpha = if pal.dark { 0.55 } else { 0.35 };
+        cr.set_line_width(STROKE);
+        let n = ((sweep / std::f64::consts::TAU) * 120.0).ceil().max(1.0) as usize;
+        for i in 0..n {
+            let a0 = start + sweep * i as f64 / n as f64;
+            let a1 = start + sweep * (i + 1) as f64 / n as f64;
+            let f = 1.0 - (((a0 + a1) / 2.0 - start) / std::f64::consts::TAU * 2.0 - 1.0).abs();
+            let c = pal.glow.lerp(light, f as f32);
+            cr.set_source_rgba(c.0 as f64, c.1 as f64, c.2 as f64, alpha);
+            cr.set_line_cap(if i > 0 && i + 1 < n { gtk::cairo::LineCap::Butt } else { gtk::cairo::LineCap::Round });
+            cr.arc(cx, cy, r, a0, a1 + 0.002);
+            let _ = cr.stroke();
+        }
+    });
+    (glow.upcast(), set)
 }
 
 pub fn view(win: &Window) -> gtk::Widget {

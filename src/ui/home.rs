@@ -118,7 +118,19 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     tab_buttons(&stack, &tabs, &bar);
     let overlay = gtk::Overlay::new();
     overlay.set_child(Some(&stack));
-    overlay.add_overlay(&bar);
+    // It floats over the page with the page blurred behind it (blurbar.rs): Island.kt's islandBar blurs
+    // 44 dp under its 42% bar tone. This bar holds four tabs, so more
+    // is blurred: 44 drops the alarm list to ~41 fps on the FP6 and 20 to ~81; 15 keeps ~92 (p95 16.7 ms,
+    // no blur ~113).
+    crate::ui::blurbar::set_radius(15.0);
+    let bar_blur = crate::ui::blurbar::BlurBar::new(&bar, &stack, 999.0, false);
+    bar_blur.set_halign(gtk::Align::Center);
+    bar_blur.set_valign(gtk::Align::End);
+    overlay.add_overlay(&bar_blur);
+    // CLOCKCTRL_TEST_FRAMES=12: after 12 s, scrolls the visible list for 4 s and prints the frame times.
+    if crate::data::paths::test_dir().is_some() {
+        crate::ui::frametest::schedule(&stack, "CLOCKCTRL_TEST_FRAMES");
+    }
     // Tablets and landscape: the tabs move to a rail on the left (Android's NavigationRail).
     let rail = vbox(6);
     rail.add_css_class("ctrl-rail");
@@ -130,7 +142,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     overlay.set_hexpand(true);
     root.append(&overlay);
     let wide = adw::Breakpoint::new(adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MinWidth, 600.0, adw::LengthUnit::Sp));
-    wide.add_setter(&bar, "visible", Some(&false.to_value()));
+    wide.add_setter(&bar_blur, "visible", Some(&false.to_value()));
     wide.add_setter(&rail, "visible", Some(&true.to_value()));
     win.widget().add_breakpoint(wide);
     {
