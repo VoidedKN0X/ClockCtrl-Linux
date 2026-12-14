@@ -1,0 +1,42 @@
+[Desktop Entry]
+Type=Application
+Name=ClockCtrl
+GenericName=Clock
+Comment=Alarms, world clock, timers and a stopwatch, offline
+Exec=clockctrl
+Icon=com.vknxworks.ClockCtrl
+Terminal=false
+Categories=Utility;Clock;GTK;
+Keywords=Alarm;Clock;Timer;Stopwatch;World;Time;Zone;Snooze;Wake;Sunrise;
+StartupNotify=true
+SingleMainWindow=true
+X-Purism-FormFactor=Workstation;Mobile;
+Actions=new-alarm;alarms;timer;stopwatch;
+
+[Desktop Action new-alarm]
+Name=New alarm
+Name[nl]=Nieuwe wekker
+Name[fr]=Nouvelle alarme
+Name[de]=Neuer Wecker
+Exec=clockctrl --new-alarm
+
+[Desktop Action alarms]
+Name=Alarms
+Name[nl]=Wekkers
+Name[fr]=Alarmes
+Name[de]=Wecker
+Exec=clockctrl --alarms
+
+[Desktop Action timer]
+Name=Timer
+Name[nl]=Timer
+Name[fr]=Minuteur
+Name[de]=Timer
+Exec=clockctrl --timer
+
+[Desktop Action stopwatch]
+Name=Stopwatch
+Name[nl]=Stopwatch
+Name[fr]=Chrono
+Name[de]=Stoppuhr
+Exec=clockctrl --stopwatch

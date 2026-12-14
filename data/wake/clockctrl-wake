@@ -1,0 +1,48 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# ClockCtrl wake helper. Runs as root from clockctrl-wake.service whenever ClockCtrl writes the
+# time of its next alarm or timer to the file given as $1 (systemd starts it through
+# clockctrl-wake.path). It does exactly one thing: it sets, moves or clears a systemd timer with
+# WakeSystem=true, so the phone wakes from suspend at that time. It reads one number (seconds
+# since 1970) from that file and nothing else; the file's contents are never printed or logged.
+set -u
+f=${1:?}
+owner=${2:?}
+unit=clockctrl-wakeup
+
+# One plain file owned by the ClockCtrl user, no link.
+read_at() {
+    [ -f "$f" ] && [ ! -L "$f" ] || { echo 0; return; }
+    [ "$(stat -c %u "$f" 2>/dev/null)" = "$owner" ] || { echo 0; return; }
+    v=$(head -c 16 "$f" 2>/dev/null | tr -d '\n ')
+    case "$v" in
+        '' | *[!0-9]*) echo 0 ;;
+        *) echo "$v" ;;
+    esac
+}
+
+apply() {
+    a=$1
+    now=$(date +%s)
+    # Only the coming 8 days (a weekly alarm is at most 7 days away); anything else clears it.
+    if [ "${#a}" -gt 11 ] || [ "$a" -le "$now" ] || [ "$a" -gt $((now + 8 * 86400)) ]; then
+        a=0
+    fi
+    systemctl stop "$unit.timer" 2>/dev/null
+    systemctl reset-failed "$unit.timer" "$unit.service" 2>/dev/null
+    [ "$a" = 0 ] && return 0
+    when=$(date -u -d "@$a" '+%Y-%m-%d %H:%M:%S UTC') || return 1
+    systemd-run --quiet --unit="$unit" --description="ClockCtrl: wake the phone for the next alarm" \
+        --on-calendar="$when" --timer-property=WakeSystem=yes --timer-property=AccuracySec=1s \
+        --timer-property=RemainAfterElapse=no -p DynamicUser=yes /bin/true
+}
+
+# The file may change again while this runs: keep up until it holds still.
+last=
+for _ in 1 2 3 4 5; do
+    at=$(read_at)
+    [ "$at" = "$last" ] && break
+    apply "$at"
+    last=$at
+done
+exit 0

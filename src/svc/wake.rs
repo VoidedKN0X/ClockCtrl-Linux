@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! Waking the phone from suspend for the next alarm or timer (Android's setAlarmClock /
+//! RTC_WAKEUP). Only root can program the phone's wake-up clock, so ClockCtrl writes the time it
+//! needs, as a plain number, to ~/.local/state/clockctrl/wake-at; the optional wake helper
+//! (installed once with sudo by install.sh: a systemd path unit and a short script, see
+//! data/wake/) reads that one number and sets a systemd timer with WakeSystem=true. Everything
+//! else runs as you.
+
+use std::cell::Cell;
+
+use crate::data::paths;
+
+/// Woken this much early, so the phone is up when the time comes.
+const LEAD_S: i64 = 3;
+
+thread_local! {
+    static WRITTEN: Cell<i64> = const { Cell::new(-1) };
+}
+
+/// The phone should be awake at [at_ms] (None: nothing to wake for).
+pub fn set(at_ms: Option<i64>) {
+    let secs = at_ms.map(|ms| ms.div_euclid(1000) - LEAD_S).unwrap_or(0).max(0);
+    if WRITTEN.with(|w| w.get()) == secs {
+        return;
+    }
+    let path = paths::state_dir().join("wake-at");
+    if paths::write_atomic(&path, format!("{secs}\n").as_bytes()).is_ok() {
+        WRITTEN.with(|w| w.set(secs));
+    }
+}
+
+/// The wake helper is installed and switched on.
+pub fn helper_installed() -> bool {
+    std::path::Path::new("/etc/systemd/system/clockctrl-wake.path").exists() && std::path::Path::new("/etc/systemd/system/paths.target.wants/clockctrl-wake.path").exists()
+}

@@ -1,0 +1,11 @@
+# ClockCtrl wake helper: runs clockctrl-wake.service whenever ClockCtrl writes the time of its
+# next alarm. Installed by install.sh (sudo); removed by install.sh --remove-wake-helper.
+[Unit]
+Description=ClockCtrl: watch for the next alarm's wake-up time
+
+[Path]
+PathChanged=@STATE@/wake-at
+Unit=clockctrl-wake.service
+
+[Install]
+WantedBy=paths.target

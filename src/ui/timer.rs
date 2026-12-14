@@ -1,0 +1,270 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! The Timer tab (TimerScreen.kt): type a time like on a microwave or tap a preset, then several
+//! timers at once with pause, +1 min, reset and a name.
+
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+
+use adw::prelude::*;
+use gtk::glib;
+
+use crate::data::model::Timer;
+use crate::data::paths::now_ms;
+use crate::data::store;
+use crate::data::tz::format_ms;
+use crate::events::{self, Event};
+use crate::i18n::{f, t};
+use crate::svc::{ops, ring};
+use crate::ui::widgets::*;
+use crate::ui::window::Window;
+
+const MAX_MS: i64 = (99 * 3600 + 59 * 60 + 59) * 1000;
+
+pub fn view(win: &Window) -> gtk::Widget {
+    let root = vbox(0);
+    let adding = Rc::new(Cell::new(false));
+    let trailing = hbox(0);
+    root.append(&crate::ui::home::tab_title(t("Timer"), None, Some(trailing.upcast_ref())));
+    let body = vbox(0);
+    body.set_vexpand(true);
+    root.append(&body);
+    let tickers: Rc<RefCell<Vec<Rc<dyn Fn(i64)>>>> = Rc::new(RefCell::new(vec![]));
+
+    let fill: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
+    let refill = {
+        let fill = fill.clone();
+        move || {
+            if let Some(f) = fill.borrow().clone() {
+                f();
+            }
+        }
+    };
+    let f: Rc<dyn Fn()> = {
+        let (w, body, trailing, adding, tickers, refill) = (win.clone(), body.clone(), trailing.clone(), adding.clone(), tickers.clone(), refill.clone());
+        Rc::new(move || {
+            let d = store::get();
+            clear(&trailing);
+            if !d.timers.is_empty() {
+                let (a, r) = (adding.clone(), refill.clone());
+                let on = adding.get();
+                trailing.append(&square_button(if on { "window-close-symbolic" } else { "list-add-symbolic" }, if on { t("Cancel") } else { t("Add timer") }, move || {
+                    a.set(!a.get());
+                    r();
+                }));
+            }
+            clear(&body);
+            tickers.borrow_mut().clear();
+            if adding.get() || d.timers.is_empty() {
+                let (a, r) = (adding.clone(), refill.clone());
+                body.append(&input(Rc::new(move |ms| {
+                    ops::add_timer(ms, "", true);
+                    a.set(false);
+                    r();
+                })));
+                return;
+            }
+            let list = vbox(10);
+            list.set_margin_start(12);
+            list.set_margin_end(12);
+            list.set_margin_top(6);
+            list.set_margin_bottom(24);
+            // Newest first.
+            for tm in d.timers.iter().rev() {
+                let (c, tick) = card(&w, tm);
+                list.append(&c);
+                tickers.borrow_mut().push(tick);
+            }
+            let sc = scrolled(&list);
+            sc.add_css_class("tab-content");
+            body.append(&sc);
+        })
+    };
+    fill.replace(Some(f.clone()));
+    f();
+    {
+        // The input stays while you type; the list follows every change.
+        let (f2, adding) = (f.clone(), adding.clone());
+        events::on(Event::Clock, &root, move || {
+            if !adding.get() || store::get().timers.is_empty() {
+                f2();
+            }
+        });
+    }
+    let weak = root.downgrade();
+    glib::timeout_add_local(std::time::Duration::from_millis(250), move || {
+        let Some(r) = weak.upgrade() else { return glib::ControlFlow::Break };
+        if r.is_mapped() {
+            let now = now_ms();
+            for tk in tickers.borrow().iter() {
+                tk(now);
+            }
+        }
+        glib::ControlFlow::Continue
+    });
+    root.upcast()
+}
+
+fn pill(text: &str, icon_name: &str, class: &str, on: impl Fn() + 'static) -> gtk::Button {
+    let content = adw::ButtonContent::builder().icon_name(icon_name).label(text).build();
+    let b = gtk::Button::builder().child(&content).css_classes(["timer-pill", class]).hexpand(true).build();
+    b.connect_clicked(move |_| on());
+    b
+}
+
+fn card(win: &Window, tm: &Timer) -> (gtk::Widget, Rc<dyn Fn(i64)>) {
+    let ringing = tm.ringing;
+    let c = vbox(12);
+    c.add_css_class("timer-card");
+    if ringing {
+        c.add_css_class("ringing");
+    }
+    let top = hbox(6);
+    let name = if tm.label.is_empty() { f("{time} timer", &[("time", &format_ms(tm.length_ms, false))]) } else { tm.label.clone() };
+    top.append(&gtk::Label::builder().label(name.to_uppercase()).xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["label-strong", "timer-name"]).build());
+    if !ringing {
+        let (w, id, label) = (win.clone(), tm.id, tm.label.clone());
+        let e = square_button("document-edit-symbolic", t("Timer label"), move || {
+            name_dialog(w.widget(), t("Timer label"), &label, 60, move |l| ops::rename_timer(id, &l));
+        });
+        e.add_css_class("small");
+        top.append(&e);
+    }
+    let id = tm.id;
+    let del = square_button("user-trash-symbolic", t("Delete"), move || ops::delete_timer(id));
+    del.add_css_class("small");
+    top.append(&del);
+    c.append(&top);
+    let time = gtk::Label::builder().xalign(0.0).css_classes(["readout", "timer-time"]).build();
+    c.append(&time);
+    let bar = gtk::ProgressBar::builder().css_classes(["timer-progress"]).build();
+    if tm.running() {
+        bar.add_css_class("running");
+    }
+    bar.set_visible(!ringing);
+    c.append(&bar);
+    let row = hbox(10);
+    row.set_homogeneous(true);
+    if ringing {
+        row.append(&pill(t("Stop"), "window-close-symbolic", "on-accent", move || {
+            ring::stop_timer(Some(id));
+        }));
+        row.append(&pill(t("+1 min"), "list-add-symbolic", "on-accent", move || ops::add_minute(id)));
+    } else if tm.running() {
+        row.append(&pill(t("Pause"), "media-playback-pause-symbolic", "accent", move || ops::pause_timer(id)));
+        row.append(&pill(t("+1 min"), "list-add-symbolic", "raised", move || ops::add_minute(id)));
+    } else {
+        row.append(&pill(if tm.is_reset() { t("Start") } else { t("Resume") }, "media-playback-start-symbolic", "accent", move || ops::resume_timer(id)));
+        let r = pill(t("Reset"), "clockctrl-replay-symbolic", "raised", move || ops::reset_timer(id));
+        r.set_sensitive(!tm.is_reset());
+        row.append(&r);
+    }
+    c.append(&row);
+    let tm2 = tm.clone();
+    let tick: Rc<dyn Fn(i64)> = Rc::new(move |now| {
+        if tm2.ringing {
+            time.set_label(t("Time's up"));
+            return;
+        }
+        let left = tm2.left(now);
+        time.set_label(&format_ms(left + if tm2.running() { 999 } else { 0 }, false));
+        bar.set_fraction(if tm2.length_ms > 0 { left as f64 / tm2.length_ms as f64 } else { 0.0 });
+    });
+    tick(now_ms());
+    (c.upcast(), tick)
+}
+
+/// Typing a time like on a microwave: digits fill in from the right (hh:mm:ss). Plus presets.
+fn input(on_start: Rc<dyn Fn(i64)>) -> gtk::Widget {
+    let col = vbox(12);
+    col.set_halign(gtk::Align::Center);
+    col.set_margin_start(12);
+    col.set_margin_end(12);
+    col.set_margin_bottom(24);
+    col.set_width_request(320);
+    let digits = Rc::new(RefCell::new(String::new()));
+    let readout = hbox(4);
+    readout.set_halign(gtk::Align::Center);
+    let parts: Vec<gtk::Label> = (0..3).map(|_| gtk::Label::builder().css_classes(["readout", "timer-input"]).build()).collect();
+    for (i, u) in ["h", "m", "s"].iter().enumerate() {
+        readout.append(&parts[i]);
+        readout.append(&gtk::Label::builder().label(*u).css_classes(["label-strong", "dim-label"]).valign(gtk::Align::End).margin_bottom(10).margin_end(6).build());
+    }
+    let back = gtk::Button::builder().icon_name("clockctrl-backspace-symbolic").tooltip_text(t("Delete digit")).css_classes(["square-button", "small"]).valign(gtk::Align::End).margin_bottom(6).build();
+    readout.append(&back);
+    col.append(&readout);
+    let start = gtk::Button::builder().child(&adw::ButtonContent::builder().icon_name("media-playback-start-symbolic").label(t("Start")).build()).css_classes(["accent-button"]).build();
+    let show: Rc<dyn Fn()> = {
+        let (digits, parts, start, back) = (digits.clone(), parts.clone(), start.clone(), back.clone());
+        Rc::new(move || {
+            let d = digits.borrow();
+            let padded = format!("{:0>6}", *d);
+            for (i, p) in parts.iter().enumerate() {
+                p.set_label(&padded[i * 2..i * 2 + 2]);
+                let set = d.len() > 4 - i * 2;
+                if set {
+                    p.remove_css_class("unset");
+                } else {
+                    p.add_css_class("unset");
+                }
+            }
+            back.set_sensitive(!d.is_empty());
+            start.set_sensitive((1000..=MAX_MS).contains(&total(&d)));
+        })
+    };
+    {
+        let (d2, s2) = (digits.clone(), show.clone());
+        back.connect_clicked(move |_| {
+            d2.borrow_mut().pop();
+            s2();
+        });
+        let (digits, show) = (digits.clone(), show.clone());
+        let long = gtk::GestureLongPress::new();
+        long.connect_pressed(move |_, _, _| {
+            digits.borrow_mut().clear();
+            show();
+        });
+        back.add_controller(long);
+    }
+    let presets = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(8).homogeneous(true).build();
+    for m in [1, 3, 5, 10, 30] {
+        let b = gtk::Button::builder().label(f("{n} min", &[("n", &m)])).css_classes(["preset-chip"]).build();
+        let s = on_start.clone();
+        b.connect_clicked(move |_| s(m * 60_000));
+        presets.append(&b);
+    }
+    col.append(&presets);
+    let grid = gtk::Grid::builder().row_spacing(10).column_spacing(10).column_homogeneous(true).build();
+    for (i, k) in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0"].iter().enumerate() {
+        let b = gtk::Button::builder().label(*k).css_classes(["pkey"]).build();
+        let (digits, show, k) = (digits.clone(), show.clone(), k.to_string());
+        b.connect_clicked(move |_| {
+            let mut d = digits.borrow_mut();
+            let next: String = format!("{d}{k}").trim_start_matches('0').chars().take(6).collect();
+            *d = next;
+            drop(d);
+            show();
+        });
+        grid.attach(&b, (i % 3) as i32, (i / 3) as i32, 1, 1);
+    }
+    col.append(&grid);
+    {
+        let (digits, show) = (digits.clone(), show.clone());
+        start.connect_clicked(move |_| {
+            let ms = total(&digits.borrow());
+            digits.borrow_mut().clear();
+            show();
+            on_start(ms);
+        });
+    }
+    col.append(&start);
+    show();
+    let sc = scrolled(&col);
+    sc.add_css_class("tab-content");
+    sc.upcast()
+}
+
+fn total(digits: &str) -> i64 {
+    let p = format!("{digits:0>6}");
+    let n = |i: usize| p[i..i + 2].parse::<i64>().unwrap_or(0);
+    (n(0) * 3600 + n(2) * 60 + n(4)) * 1000
+}

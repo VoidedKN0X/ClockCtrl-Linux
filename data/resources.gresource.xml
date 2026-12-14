@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/com/vknxworks/ClockCtrl">
+    <file alias="style.css">style.css</file>
+    <file alias="theme-light.css">theme-light.css</file>
+    <file alias="theme-dark.css">theme-dark.css</file>
+    <file alias="icons/scalable/actions/clockctrl-alarm-add-symbolic.svg">icons/scalable/actions/clockctrl-alarm-add-symbolic.svg</file>
+    <file alias="icons/scalable/actions/clockctrl-alarm-off-symbolic.svg">icons/scalable/actions/clockctrl-alarm-off-symbolic.svg</file>
+    <file alias="icons/scalable/actions/clockctrl-backspace-symbolic.svg">icons/scalable/actions/clockctrl-backspace-symbolic.svg</file>
+    <file alias="icons/scalable/actions/clockctrl-bug-symbolic.svg">icons/scalable/actions/clockctrl-bug-symbolic.svg</file>
+    <file alias="icons/scalable/actions/clockctrl-code-symbolic.svg">icons/scalable/actions/clockctrl-code-symbolic.svg</file>
+    <file alias="icons/scalable/actions/clockctrl-download-symbolic.svg">icons/scalable/actions/clockctrl-download-symbolic.svg</file>
+    <file alias="icons/scalable/actions/clockctrl-flag-symbolic.svg">icons/scalable/actions/clockctrl-flag-symbolic.svg</file>
+    <file alias="icons/scalable/actions/clockctrl-gavel-symbolic.svg">icons/scalable/actions/clockctrl-gavel-symbolic.svg</file>
+    <file alias="icons/scalable/actions/clockctrl-heart-symbolic.svg">icons/scalable/actions/clockctrl-heart-symbolic.svg</file>
+    <file alias="icons/scalable/actions/clockctrl-label-symbolic.svg">icons/scalable/actions/clockctrl-label-symbolic.svg</file>
+    <file alias="icons/scalable/actions/clockctrl-phone-symbolic.svg">icons/scalable/actions/clockctrl-phone-symbolic.svg</file>
+    <file alias="icons/scalable/actions/clockctrl-public-symbolic.svg">icons/scalable/actions/clockctrl-public-symbolic.svg</file>
+    <file alias="icons/scalable/actions/clockctrl-replay-symbolic.svg">icons/scalable/actions/clockctrl-replay-symbolic.svg</file>
+    <file alias="icons/scalable/actions/clockctrl-skip-next-symbolic.svg">icons/scalable/actions/clockctrl-skip-next-symbolic.svg</file>
+    <file alias="icons/scalable/actions/clockctrl-snooze-symbolic.svg">icons/scalable/actions/clockctrl-snooze-symbolic.svg</file>
+    <file alias="icons/scalable/actions/clockctrl-timelapse-symbolic.svg">icons/scalable/actions/clockctrl-timelapse-symbolic.svg</file>
+    <file alias="icons/scalable/actions/clockctrl-timer-off-symbolic.svg">icons/scalable/actions/clockctrl-timer-off-symbolic.svg</file>
+    <file alias="icons/scalable/actions/clockctrl-timer-symbolic.svg">icons/scalable/actions/clockctrl-timer-symbolic.svg</file>
+    <file alias="icons/scalable/actions/clockctrl-trending-up-symbolic.svg">icons/scalable/actions/clockctrl-trending-up-symbolic.svg</file>
+    <file alias="icons/scalable/actions/clockctrl-tune-symbolic.svg">icons/scalable/actions/clockctrl-tune-symbolic.svg</file>
+    <file alias="icons/scalable/actions/clockctrl-upload-symbolic.svg">icons/scalable/actions/clockctrl-upload-symbolic.svg</file>
+    <file alias="icons/scalable/actions/clockctrl-vibration-symbolic.svg">icons/scalable/actions/clockctrl-vibration-symbolic.svg</file>
+    <file alias="icons/scalable/actions/clockctrl-week-symbolic.svg">icons/scalable/actions/clockctrl-week-symbolic.svg</file>
+  </gresource>
+</gresources>

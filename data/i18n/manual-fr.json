@@ -1,0 +1,23 @@
+{
+ "Alarms and settings are saved as JSON files in a place you pick, to move them to another phone or keep a copy. A settings file never holds the app lock or its PIN, and importing one can't turn the app lock off. Timer sounds aren't included; an alarm sound that doesn't exist on this phone becomes the default alarm sound.": "Les alarmes et paramètres sont enregistrés en fichiers JSON à l'endroit de votre choix, pour les transférer sur un autre téléphone ou en garder une copie. Un fichier de paramètres ne contient jamais le verrouillage ni son code PIN, et son import ne peut pas désactiver le verrouillage. Les sons des minuteurs ne sont pas inclus ; un son d'alarme absent de ce téléphone devient le son d'alarme par défaut.",
+ "Alarms ring at alarm volume, even in Do Not Disturb, over the lock screen and right after the phone wakes from sleep.": "Les alarmes sonnent au volume des alarmes, même en mode Ne pas déranger, par-dessus l'écran de verrouillage et dès que le téléphone sort de veille.",
+ "At least {n} digits, different from your phone's PIN. If you forget it, the only way back in is to reset ClockCtrl's settings; your alarms are kept.": "Au moins {n} chiffres, différent du code PIN de votre téléphone. Si vous l'oubliez, la seule façon de revenir est de réinitialiser les paramètres de ClockCtrl ; vos alarmes sont conservées.",
+ "Checking…": "Vérification…",
+ "Choose a file…": "Choisir un fichier…",
+ "ClockCtrl can't wake the phone from sleep yet, so alarms only ring while it's awake. Tap to see how to set it up.": "ClockCtrl ne peut pas encore sortir le téléphone de veille : les alarmes ne sonnent que s'il est éveillé. Touchez pour voir comment le configurer.",
+ "ClockCtrl {version} · VKNXWorks": "ClockCtrl {version} · VKNXWorks",
+ "Copied": "Copié",
+ "Couldn't open the keyring. Try again.": "Impossible d'ouvrir le trousseau. Réessayez.",
+ "Dark": "Sombre",
+ "Follow system": "Suivre le système",
+ "GNU General Public License v3.0": "GNU General Public License v3.0",
+ "Light": "Clair",
+ "Only the system may set the phone's wake-up clock. Install ClockCtrl's small wake helper once: in the ClockCtrl folder you downloaded, run \"sudo sh install.sh\". It only reads the time of your next alarm and wakes the phone then; ClockCtrl itself keeps running as you.": "Seul le système peut régler le réveil matériel du téléphone. Installez une fois le petit assistant de réveil de ClockCtrl : dans le dossier ClockCtrl téléchargé, lancez « sudo sh install.sh ». Il lit uniquement l'heure de votre prochaine alarme et réveille le téléphone à ce moment ; ClockCtrl lui-même continue de tourner sous votre compte.",
+ "Phone's volume": "Volume du téléphone",
+ "Pure black": "Noir pur",
+ "Started at {time}": "Démarré à {time}",
+ "The settings from the file of {date} replace these settings here: snooze length, silence after, gradual volume, vibration for timers, first day of the week, seconds on the clock and your world clock cities ({n} in the file). Your alarms, timers, timer sound and app lock stay as they are.": "Les paramètres du fichier du {date} remplacent ceux d'ici : durée de répétition, silence après, volume progressif, vibration des minuteurs, premier jour de la semaine, secondes sur l'horloge et les villes de votre horloge mondiale ({n} dans le fichier). Vos alarmes, minuteurs, le son du minuteur et le verrouillage restent inchangés.",
+ "Theme": "Thème",
+ "Time zone and automatic time, in the phone's settings": "Fuseau horaire et heure automatique, dans les paramètres du téléphone",
+ "Wake the phone for alarms": "Réveiller le téléphone pour les alarmes"
+}
