@@ -233,7 +233,7 @@ pub fn view(win: &Window) -> gtk::Widget {
         events::on(Event::Settings, &root, move || t2());
     }
     let mut last_min = -1;
-    crate::ui::widgets::every_while_mapped(&root, std::time::Duration::from_millis(1000), move || {
+    let _ = crate::ui::widgets::every_while_mapped(&root, std::time::Duration::from_millis(1000), move || {
         tick();
         // The cities' times move on each minute.
         let m = tz::local_at(now_ms()).minute();
@@ -241,6 +241,7 @@ pub fn view(win: &Window) -> gtk::Widget {
             last_min = m;
             fill();
         }
+        true
     });
     root.upcast()
 }

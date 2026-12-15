@@ -89,12 +89,13 @@ pub fn view(win: &Window) -> gtk::Widget {
             }
         });
     }
-    crate::ui::widgets::every_while_mapped(&root, std::time::Duration::from_millis(250), move || {
+    let _ = crate::ui::widgets::every_while_mapped(&root, std::time::Duration::from_millis(250), move || {
         let now = now_ms();
         let list: Vec<_> = tickers.borrow().clone();
         for tk in list {
             tk(now);
         }
+        true
     });
     root.upcast()
 }

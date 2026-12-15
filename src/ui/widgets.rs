@@ -9,23 +9,28 @@ use gtk::glib;
 
 use crate::i18n::t;
 
-/// Runs `f` every `every` while `w` is on screen (mapped): a hidden tab or a closed window costs no
-/// wake-ups.
-pub fn every_while_mapped(w: &impl IsA<gtk::Widget>, every: std::time::Duration, f: impl FnMut() + 'static) {
+/// Runs `f` every `every` while `w` is on screen (mapped) and `f` returns true: a hidden tab, a
+/// closed window or a stopped stopwatch costs no wake-ups. The returned function starts it again
+/// (when something changed that needs ticking, e.g. the stopwatch started).
+pub fn every_while_mapped(w: &impl IsA<gtk::Widget>, every: std::time::Duration, f: impl FnMut() -> bool + 'static) -> Rc<dyn Fn()> {
     let f = Rc::new(std::cell::RefCell::new(f));
     let src: Rc<std::cell::RefCell<Option<glib::SourceId>>> = Rc::default();
-    let start = {
+    let weak = w.as_ref().downgrade();
+    let start: Rc<dyn Fn()> = {
         let src = src.clone();
         Rc::new(move || {
-            if src.borrow().is_some() {
+            if src.borrow().is_some() || !weak.upgrade().is_some_and(|w| w.is_mapped()) {
                 return;
             }
-            let f = f.clone();
+            let (f, s2) = (f.clone(), src.clone());
             let id = glib::timeout_add_local(every, move || {
-                if let Ok(mut f) = f.try_borrow_mut() {
-                    f();
+                let keep = f.try_borrow_mut().map(|mut f| f()).unwrap_or(true);
+                if keep {
+                    glib::ControlFlow::Continue
+                } else {
+                    s2.replace(None);
+                    glib::ControlFlow::Break
                 }
-                glib::ControlFlow::Continue
             });
             src.replace(Some(id));
         })
@@ -38,9 +43,8 @@ pub fn every_while_mapped(w: &impl IsA<gtk::Widget>, every: std::time::Duration,
     });
     let s2 = start.clone();
     w.connect_map(move |_| s2());
-    if w.is_mapped() {
-        start();
-    }
+    start();
+    start
 }
 
 pub fn label(text: &str, classes: &[&str]) -> gtk::Label {

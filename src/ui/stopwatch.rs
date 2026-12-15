@@ -120,9 +120,17 @@ pub fn view(win: &Window) -> gtk::Widget {
     };
     fill();
     let f2 = fill.clone();
-    events::on(Event::Clock, &root, move || f2());
+    let kick: std::rc::Rc<std::cell::RefCell<Option<std::rc::Rc<dyn Fn()>>>> = Default::default();
+    let k2 = kick.clone();
+    events::on(Event::Clock, &root, move || {
+        f2();
+        // Started (or lapped): tick again.
+        if let Some(k) = k2.borrow().clone() {
+            k();
+        }
+    });
     // The running time redraws many times a second.
-    crate::ui::widgets::every_while_mapped(&root, std::time::Duration::from_millis(40), move || {
+    let ticker = crate::ui::widgets::every_while_mapped(&root, std::time::Duration::from_millis(40), move || {
         let sw = store::get().stopwatch;
         let now = now_ms();
         let e = sw.elapsed(now);
@@ -137,7 +145,9 @@ pub fn view(win: &Window) -> gtk::Widget {
         if show {
             lap_line.set_label(&format!("{} · {}", f("Lap {n}", &[("n", &(sw.laps.len() + 1))]), format_ms(e - sw.laps.last().copied().unwrap_or(0), true)));
         }
+        sw.running()
     });
+    kick.replace(Some(ticker));
     root.upcast()
 }
 
