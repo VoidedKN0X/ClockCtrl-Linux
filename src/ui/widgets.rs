@@ -81,6 +81,8 @@ pub fn column() -> gtk::Box {
 pub fn clear(b: &gtk::Box) {
     while let Some(c) = b.first_child() {
         b.remove(&c);
+        // Rebuilt content goes for good once it isn't put back (its closures hold it, release.rs).
+        crate::ui::release::removed(&c);
     }
 }
 
@@ -365,7 +367,7 @@ pub fn sub_page(title: &str, tag: &str, child: &impl IsA<gtk::Widget>) -> adw::N
     let tv = adw::ToolbarView::new();
     tv.add_top_bar(&BackBar::new(title, None).hb);
     tv.set_content(Some(child));
-    adw::NavigationPage::builder().title(title).tag(tag).child(&tv).build()
+    adw::NavigationPage::builder().title(title).name(tag).child(&tv).build()
 }
 
 /// A warning on a page (WarningCard): an icon and a sentence; tapping it fixes the problem.

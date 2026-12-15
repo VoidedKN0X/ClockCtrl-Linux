@@ -43,6 +43,8 @@ impl Window {
         let layer = gtk::Overlay::new();
         layer.set_child(Some(&toasts));
         let win = adw::ApplicationWindow::builder().application(app).title("ClockCtrl").default_width(400).default_height(800).width_request(360).height_request(294).content(&layer).build();
+        // Closed screens and dialogs are freed (release.rs).
+        crate::ui::release::watch(&win, &nav);
         win.connect_close_request(|_| {
             lock::left_app();
             CURRENT.with(|c| c.replace(None));

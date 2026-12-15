@@ -116,5 +116,5 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     hb.pack_end(&gtk::Box::builder().width_request(44).build());
     tv.add_top_bar(&hb.hb);
     tv.set_content(Some(&scrolled(&col)));
-    adw::NavigationPage::builder().title(t("You")).tag("you").child(&tv).build()
+    adw::NavigationPage::builder().title(t("You")).child(&tv).build()
 }

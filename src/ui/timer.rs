@@ -221,9 +221,11 @@ fn input(on_start: Rc<dyn Fn(i64)>) -> gtk::Widget {
         });
         back.add_controller(long);
     }
-    let presets = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(8).homogeneous(true).build();
+    // Sharing the row (Android's weight(1f)); not homogeneous, which made it five times the widest
+    // chip ("30 Min" at 1.25 text size: wider than the phone).
+    let presets = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(8).build();
     for m in [1, 3, 5, 10, 30] {
-        let b = gtk::Button::builder().label(f("{n} min", &[("n", &m)])).css_classes(["preset-chip"]).build();
+        let b = gtk::Button::builder().label(f("{n} min", &[("n", &m)])).css_classes(["preset-chip"]).hexpand(true).build();
         let s = on_start.clone();
         b.connect_clicked(move |_| s(m * 60_000));
         presets.append(&b);

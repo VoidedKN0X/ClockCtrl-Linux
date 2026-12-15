@@ -142,8 +142,9 @@ fn card(win: &Window, a: &Alarm, first_day: i32, now: i64) -> gtk::Widget {
         days.append(&chip);
     }
     if a.days.is_empty() {
-        // Wraps in what's left of the row (like Compose's Text), so "Une fois" never widens the card.
-        days.append(&gtk::Label::builder().label(t("Once")).css_classes(["mono", "dim-label"]).margin_start(4).wrap(true).natural_wrap_mode(gtk::NaturalWrapMode::Word).hexpand(true).xalign(0.0).build());
+        // Wraps in what's left of the row (like Compose's Text), so "Une fois" never widens the card;
+        // inside a word too when one doesn't fit ("Eenmalig" made the list 2 px wider than the phone).
+        days.append(&gtk::Label::builder().label(t("Once")).css_classes(["mono", "dim-label"]).margin_start(4).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::Word).hexpand(true).xalign(0.0).build());
     }
     c.append(&days);
     let click = gtk::GestureClick::new();
@@ -465,7 +466,7 @@ pub fn open_editor(win: &Window, id: Option<i32>) {
     }
     tv.add_top_bar(&hb.hb);
     tv.set_content(Some(&scrolled(&col)));
-    let page = adw::NavigationPage::builder().title(title).tag("alarm-edit").child(&tv).build();
+    let page = adw::NavigationPage::builder().title(title).child(&tv).build();
     {
         let w = win.clone();
         save_b.connect_clicked(move |_| {
