@@ -11,6 +11,14 @@ never goes online.
 
 Part of the Ctrl series by VKNXWorks.
 
+## Screenshots
+
+<p>
+  <img src="data/screenshots/1-alarms.png" width="200" alt="Alarms with repeat days and sunrise">
+  <img src="data/screenshots/2-world-clock.png" width="200" alt="Clock and world clock">
+  <img src="data/screenshots/3-timers.png" width="200" alt="Several timers at once">
+</p>
+
 ## Features
 
 - **Works fully offline.** ClockCtrl has no network code at all. Alarms, timers and cities are stored only

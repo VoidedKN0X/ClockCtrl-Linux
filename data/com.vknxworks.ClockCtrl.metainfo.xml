@@ -41,6 +41,24 @@
     <control>pointing</control>
     <internet>offline-only</internet>
   </supports>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/VoidedKN0X/ClockCtrl-Linux/main/data/screenshots/1-alarms.png</image>
+      <caption>Alarms with repeat days and sunrise</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/ClockCtrl-Linux/main/data/screenshots/2-world-clock.png</image>
+      <caption>Clock and world clock</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/ClockCtrl-Linux/main/data/screenshots/3-timers.png</image>
+      <caption>Several timers at once</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/ClockCtrl-Linux/main/data/screenshots/4-edit-alarm.png</image>
+      <caption>Editing an alarm</caption>
+    </screenshot>
+  </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
     <release version="1.0.4" date="2026-12-15">
