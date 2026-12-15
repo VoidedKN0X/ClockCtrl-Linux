@@ -162,7 +162,7 @@ fn fill_warnings(win: &Window, b: &gtk::Box) {
     if crate::data::paths::test_dir().is_none() && !wake::helper_installed() {
         let w = win.clone();
         b.append(&warning_card(t("ClockCtrl can't wake the phone from sleep yet, so alarms only ring while it's awake. Tap to see how to set it up."), "dialog-warning-symbolic", move || {
-            let d = adw::AlertDialog::new(Some(t("Wake the phone for alarms")), Some(t("Only the system may set the phone's wake-up clock. Install ClockCtrl's small wake helper once: in the ClockCtrl folder you downloaded, run \"sudo sh install.sh\". It only reads the time of your next alarm and wakes the phone then; ClockCtrl itself keeps running as you.")));
+            let d = adw::AlertDialog::new(Some(t("Wake the phone for alarms")), Some(if wake::packaged() { t("Only the system may set the phone's wake-up clock. Switch on ClockCtrl's small wake helper once: run \"sudo systemctl enable --now clockctrl-wake@$USER.path\". It only reads the time of your next alarm and wakes the phone then; ClockCtrl itself keeps running as you.") } else { t("Only the system may set the phone's wake-up clock. Install ClockCtrl's small wake helper once: in the ClockCtrl folder you downloaded, run \"sudo sh install.sh\". It only reads the time of your next alarm and wakes the phone then; ClockCtrl itself keeps running as you.") }));
             d.add_response("ok", t("OK"));
             d.present(Some(w.widget()));
         }));

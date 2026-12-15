@@ -225,5 +225,6 @@
 "{n} minutes": "{n} Minuten",
 "{n} seconds": "{n} Sekunden",
 "{time} ago": "Vor {time}",
-"{time} timer": "{time}-Timer"
+"{time} timer": "{time}-Timer",
+"Only the system may set the phone's wake-up clock. Switch on ClockCtrl's small wake helper once: run \"sudo systemctl enable --now clockctrl-wake@$USER.path\". It only reads the time of your next alarm and wakes the phone then; ClockCtrl itself keeps running as you.": "Nur das System darf die Weckuhr des Smartphones stellen. Schalte einmal den kleinen Weck-Helfer von ClockCtrl ein: Führe „sudo systemctl enable --now clockctrl-wake@$USER.path“ aus. Er liest nur die Uhrzeit deines nächsten Weckers und weckt das Smartphone dann; ClockCtrl selbst läuft weiter als du."
 }

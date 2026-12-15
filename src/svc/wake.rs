@@ -3,8 +3,8 @@
 //! RTC_WAKEUP). Only root can program the phone's wake-up clock, so ClockCtrl writes the time it
 //! needs, as a plain number, to ~/.local/state/clockctrl/wake-at; the optional wake helper
 //! (installed once with sudo by install.sh: a systemd path unit and a short script, see
-//! data/wake/) reads that one number and sets a systemd timer with WakeSystem=true. Everything
-//! else runs as you.
+//! data/wake/; or, with the clockctrl package, the per-user units clockctrl-wake@<user>.path) reads
+//! that one number and sets a systemd timer with WakeSystem=true. Everything else runs as you.
 
 use std::cell::Cell;
 
@@ -31,5 +31,12 @@ pub fn set(at_ms: Option<i64>) {
 
 /// The wake helper is installed and switched on.
 pub fn helper_installed() -> bool {
-    std::path::Path::new("/etc/systemd/system/clockctrl-wake.path").exists() && std::path::Path::new("/etc/systemd/system/paths.target.wants/clockctrl-wake.path").exists()
+    let wants = std::path::Path::new("/etc/systemd/system/paths.target.wants");
+    (std::path::Path::new("/etc/systemd/system/clockctrl-wake.path").exists() && wants.join("clockctrl-wake.path").exists())
+        || wants.join(format!("clockctrl-wake@{}.path", gtk::glib::user_name().to_string_lossy())).exists()
+}
+
+/// Installed from the clockctrl package (in /usr) rather than with install.sh.
+pub fn packaged() -> bool {
+    std::env::current_exe().is_ok_and(|p| p.starts_with("/usr/"))
 }

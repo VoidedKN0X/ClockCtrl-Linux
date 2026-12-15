@@ -21,5 +21,6 @@
  "The settings from the file of {date} replace these settings here: snooze length, silence after, gradual volume, vibration for timers, first day of the week, seconds on the clock and your world clock cities ({n} in the file). Your alarms, timers, timer sound and app lock stay as they are.": "Die Einstellungen aus der Datei vom {date} ersetzen die Einstellungen hier: Schlummerdauer, Stumm nach, langsam lauter, Vibration für Timer, erster Wochentag, Sekunden auf der Uhr und deine Weltuhr-Städte ({n} in der Datei). Deine Wecker, Timer, der Timer-Ton und die App-Sperre bleiben unverändert.",
  "Theme": "Design",
  "Time zone and automatic time, in the phone's settings": "Zeitzone und automatische Uhrzeit, in den Einstellungen des Smartphones",
- "Wake the phone for alarms": "Smartphone für Wecker wecken"
+ "Wake the phone for alarms": "Smartphone für Wecker wecken",
+ "Only the system may set the phone's wake-up clock. Switch on ClockCtrl's small wake helper once: run \"sudo systemctl enable --now clockctrl-wake@$USER.path\". It only reads the time of your next alarm and wakes the phone then; ClockCtrl itself keeps running as you.": "Nur das System darf die Weckuhr des Smartphones stellen. Schalte einmal den kleinen Weck-Helfer von ClockCtrl ein: Führe „sudo systemctl enable --now clockctrl-wake@$USER.path“ aus. Er liest nur die Uhrzeit deines nächsten Weckers und weckt das Smartphone dann; ClockCtrl selbst läuft weiter als du."
 }

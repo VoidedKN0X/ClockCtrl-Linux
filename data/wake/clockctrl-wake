@@ -5,9 +5,18 @@
 # clockctrl-wake.path). It does exactly one thing: it sets, moves or clears a systemd timer with
 # WakeSystem=true, so the phone wakes from suspend at that time. It reads one number (seconds
 # since 1970) from that file and nothing else; the file's contents are never printed or logged.
+# Called as "clockctrl-wake FILE UID" (install.sh's units) or "clockctrl-wake --user NAME" (the
+# clockctrl package's clockctrl-wake@NAME units: the file is NAME's ~/.local/state/clockctrl/wake-at).
 set -u
-f=${1:?}
-owner=${2:?}
+if [ "${1:-}" = --user ]; then
+    owner=$(id -u "${2:?}") || exit 1
+    home=$(getent passwd "$2" | cut -d: -f6)
+    [ -n "$home" ] || exit 1
+    f=$home/.local/state/clockctrl/wake-at
+else
+    f=${1:?}
+    owner=${2:?}
+fi
 unit=clockctrl-wakeup
 
 # One plain file owned by the ClockCtrl user, no link.

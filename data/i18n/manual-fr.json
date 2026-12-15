@@ -21,5 +21,6 @@
  "The settings from the file of {date} replace these settings here: snooze length, silence after, gradual volume, vibration for timers, first day of the week, seconds on the clock and your world clock cities ({n} in the file). Your alarms, timers, timer sound and app lock stay as they are.": "Les paramètres du fichier du {date} remplacent ceux d'ici : durée de répétition, silence après, volume progressif, vibration des minuteurs, premier jour de la semaine, secondes sur l'horloge et les villes de votre horloge mondiale ({n} dans le fichier). Vos alarmes, minuteurs, le son du minuteur et le verrouillage restent inchangés.",
  "Theme": "Thème",
  "Time zone and automatic time, in the phone's settings": "Fuseau horaire et heure automatique, dans les paramètres du téléphone",
- "Wake the phone for alarms": "Réveiller le téléphone pour les alarmes"
+ "Wake the phone for alarms": "Réveiller le téléphone pour les alarmes",
+ "Only the system may set the phone's wake-up clock. Switch on ClockCtrl's small wake helper once: run \"sudo systemctl enable --now clockctrl-wake@$USER.path\". It only reads the time of your next alarm and wakes the phone then; ClockCtrl itself keeps running as you.": "Seul le système peut régler le réveil matériel du téléphone. Activez une fois le petit assistant de réveil de ClockCtrl : lancez « sudo systemctl enable --now clockctrl-wake@$USER.path ». Il lit uniquement l'heure de votre prochaine alarme et réveille le téléphone à ce moment ; ClockCtrl lui-même continue de tourner sous votre compte."
 }

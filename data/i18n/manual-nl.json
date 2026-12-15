@@ -21,5 +21,6 @@
  "The settings from the file of {date} replace these settings here: snooze length, silence after, gradual volume, vibration for timers, first day of the week, seconds on the clock and your world clock cities ({n} in the file). Your alarms, timers, timer sound and app lock stay as they are.": "De instellingen uit het bestand van {date} vervangen deze instellingen hier: snoozeduur, stil na, geleidelijk luider, trillen voor timers, eerste dag van de week, seconden op de klok en je steden van de wereldklok ({n} in het bestand). Je wekkers, timers, timergeluid en app-vergrendeling blijven zoals ze zijn.",
  "Theme": "Thema",
  "Time zone and automatic time, in the phone's settings": "Tijdzone en automatische tijd, in de instellingen van de telefoon",
- "Wake the phone for alarms": "De telefoon wekken voor wekkers"
+ "Wake the phone for alarms": "De telefoon wekken voor wekkers",
+ "Only the system may set the phone's wake-up clock. Switch on ClockCtrl's small wake helper once: run \"sudo systemctl enable --now clockctrl-wake@$USER.path\". It only reads the time of your next alarm and wakes the phone then; ClockCtrl itself keeps running as you.": "Alleen het systeem mag de wekklok van de telefoon instellen. Zet één keer de kleine wekhulp van ClockCtrl aan: voer \"sudo systemctl enable --now clockctrl-wake@$USER.path\" uit. Die leest alleen het tijdstip van je volgende wekker en wekt de telefoon dan; ClockCtrl zelf blijft als jij draaien."
 }
