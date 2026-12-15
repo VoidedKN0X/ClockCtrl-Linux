@@ -24,12 +24,12 @@ pub fn view(win: &Window) -> gtk::Widget {
     let add = square_button("list-add-symbolic", t("Add alarm"), move || open_editor(&w, None));
     root.append(&crate::ui::home::tab_title(win, t("Alarms"), Some(&sub), Some(add.upcast_ref())));
     let warnings = vbox(6);
-    warnings.set_margin_start(12);
-    warnings.set_margin_end(12);
+    warnings.set_margin_start(20);
+    warnings.set_margin_end(20);
     root.append(&warnings);
     let list = vbox(10);
-    list.set_margin_start(12);
-    list.set_margin_end(12);
+    list.set_margin_start(20);
+    list.set_margin_end(20);
     list.set_margin_top(6);
     list.set_margin_bottom(24);
     let sc = scrolled(&list);
