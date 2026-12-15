@@ -5,6 +5,9 @@ Description=ClockCtrl: set the phone's wake-up for the next alarm
 
 [Service]
 Type=oneshot
+# A oneshot has no time limit by default: one that hangs (the file swapped for a pipe) would
+# block every later run; 30 s is far more than it ever needs.
+TimeoutStartSec=30
 ExecStart=/usr/local/libexec/clockctrl-wake @STATE@/wake-at @UID@
 NoNewPrivileges=yes
 PrivateNetwork=yes

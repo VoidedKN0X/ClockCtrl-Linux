@@ -19,11 +19,15 @@ else
 fi
 unit=clockctrl-wakeup
 
-# One plain file owned by the ClockCtrl user, no link.
+# One plain file owned by the ClockCtrl user, no link. The checks look at the file that was
+# actually opened (/proc/self/fd/0), not at its name a second time, so swapping the file for a
+# link to another file between the checks and the read doesn't make root read that file.
 read_at() {
     [ -f "$f" ] && [ ! -L "$f" ] || { echo 0; return; }
-    [ "$(stat -c %u "$f" 2>/dev/null)" = "$owner" ] || { echo 0; return; }
-    v=$(head -c 16 "$f" 2>/dev/null | tr -d '\n ')
+    v=$( {
+        [ -f /proc/self/fd/0 ] && [ "$(stat -L -c %u /proc/self/fd/0)" = "$owner" ] || exit 0
+        head -c 16
+    } 2>/dev/null < "$f" | tr -d '\n ')
     case "$v" in
         '' | *[!0-9]*) echo 0 ;;
         *) echo "$v" ;;
