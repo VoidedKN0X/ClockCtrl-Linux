@@ -9,22 +9,32 @@ use gtk::glib;
 
 use crate::i18n::t;
 
-/// Runs `f` every `every` while `w` is on screen (mapped) and `f` returns true: a hidden tab, a
-/// closed window or a stopped stopwatch costs no wake-ups. The returned function starts it again
-/// (when something changed that needs ticking, e.g. the stopwatch started).
+/// The window `w` is in is covered by another app (or the screen is off): the compositor has
+/// stopped asking it for pictures.
+fn suspended(w: &gtk::Widget) -> bool {
+    use gtk::gdk::prelude::ToplevelExt;
+    w.native().and_then(|n| n.surface()).and_then(|s| s.downcast::<gtk::gdk::Toplevel>().ok()).is_some_and(|t| t.state().contains(gtk::gdk::ToplevelState::SUSPENDED))
+}
+
+/// Runs `f` every `every` while `w` is on screen (mapped, and its window not covered by another
+/// app) and `f` returns true: a hidden tab, a closed window, ClockCtrl behind another app or a
+/// stopped stopwatch costs no wake-ups. The returned function starts it again (when something
+/// changed that needs ticking, e.g. the stopwatch started).
 pub fn every_while_mapped(w: &impl IsA<gtk::Widget>, every: std::time::Duration, f: impl FnMut() -> bool + 'static) -> Rc<dyn Fn()> {
     let f = Rc::new(std::cell::RefCell::new(f));
     let src: Rc<std::cell::RefCell<Option<glib::SourceId>>> = Rc::default();
     let weak = w.as_ref().downgrade();
     let start: Rc<dyn Fn()> = {
         let src = src.clone();
+        let f = f.clone();
         Rc::new(move || {
-            if src.borrow().is_some() || !weak.upgrade().is_some_and(|w| w.is_mapped()) {
+            if src.borrow().is_some() || !weak.upgrade().is_some_and(|w| w.is_mapped() && !suspended(&w)) {
                 return;
             }
-            let (f, s2) = (f.clone(), src.clone());
+            let (f, s2, w2) = (f.clone(), src.clone(), weak.clone());
             let id = glib::timeout_add_local(every, move || {
-                let keep = f.try_borrow_mut().map(|mut f| f()).unwrap_or(true);
+                // Behind another app: nothing to show; it starts again when the window is back.
+                let keep = !w2.upgrade().is_some_and(|w| suspended(&w)) && f.try_borrow_mut().map(|mut f| f()).unwrap_or(true);
                 if keep {
                     glib::ControlFlow::Continue
                 } else {
@@ -35,15 +45,47 @@ pub fn every_while_mapped(w: &impl IsA<gtk::Widget>, every: std::time::Duration,
             src.replace(Some(id));
         })
     };
+    // The window's state, followed while `w` is mapped.
+    let watch: Rc<std::cell::RefCell<Option<(gtk::gdk::Toplevel, glib::SignalHandlerId)>>> = Rc::default();
+    let w3 = watch.clone();
     w.connect_unmap(move |_| {
         let id = src.borrow_mut().take();
         if let Some(id) = id {
             id.remove();
         }
+        if let Some((top, id)) = w3.borrow_mut().take() {
+            top.disconnect(id);
+        }
     });
-    let s2 = start.clone();
-    w.connect_map(move |_| s2());
-    start();
+    let follow: Rc<dyn Fn(&gtk::Widget)> = {
+        let (start, f) = (start.clone(), f.clone());
+        Rc::new(move |w: &gtk::Widget| {
+            start();
+            if watch.borrow().is_some() {
+                return;
+            }
+            let Some(top) = w.native().and_then(|n| n.surface()).and_then(|s| s.downcast::<gtk::gdk::Toplevel>().ok()) else { return };
+            let (start, f) = (start.clone(), f.clone());
+            let was = std::cell::Cell::new(top.state().contains(gtk::gdk::ToplevelState::SUSPENDED));
+            use gtk::gdk::prelude::ToplevelExt;
+            let id = top.connect_state_notify(move |t| {
+                let now = t.state().contains(gtk::gdk::ToplevelState::SUSPENDED);
+                if was.replace(now) && !now {
+                    // Back in front: right at once, then on time again.
+                    let keep = f.try_borrow_mut().map(|mut f| f()).unwrap_or(true);
+                    if keep {
+                        start();
+                    }
+                }
+            });
+            watch.replace(Some((top, id)));
+        })
+    };
+    let f2 = follow.clone();
+    w.connect_map(move |w| f2(w.upcast_ref()));
+    if w.as_ref().is_mapped() {
+        follow(w.as_ref());
+    }
     start
 }
 

@@ -38,8 +38,10 @@ pub fn view(win: &Window) -> gtk::Widget {
             }
         }
     };
+    // Starts the quarter-second ticks again (they stop while no timer runs).
+    let restart: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::default();
     let f: Rc<dyn Fn()> = {
-        let (w, body, trailing, adding, tickers, refill) = (win.clone(), body.clone(), trailing.clone(), adding.clone(), tickers.clone(), refill.clone());
+        let (w, body, trailing, adding, tickers, refill, restart) = (win.clone(), body.clone(), trailing.clone(), adding.clone(), tickers.clone(), refill.clone(), restart.clone());
         Rc::new(move || {
             let d = store::get();
             clear(&trailing);
@@ -71,7 +73,15 @@ pub fn view(win: &Window) -> gtk::Widget {
             for tm in d.timers.iter().rev() {
                 let (c, tick) = card(&w, tm);
                 list.append(&c);
-                tickers.borrow_mut().push(tick);
+                // Only a running timer changes on its own: paused ones and ones at their full time
+                // are drawn once (ticking them redrew the tab 20 times a second for nothing).
+                if tm.running() {
+                    tickers.borrow_mut().push(tick);
+                }
+            }
+            let again = restart.borrow().clone();
+            if let Some(again) = again {
+                again();
             }
             let sc = scrolled(&list);
             sc.add_css_class("tab-content");
@@ -89,14 +99,15 @@ pub fn view(win: &Window) -> gtk::Widget {
             }
         });
     }
-    let _ = crate::ui::widgets::every_while_mapped(&root, std::time::Duration::from_millis(250), move || {
+    let again = crate::ui::widgets::every_while_mapped(&root, std::time::Duration::from_millis(250), move || {
         let now = now_ms();
         let list: Vec<_> = tickers.borrow().clone();
-        for tk in list {
+        for tk in &list {
             tk(now);
         }
-        true
+        !list.is_empty()
     });
+    restart.replace(Some(again));
     root.upcast()
 }
 

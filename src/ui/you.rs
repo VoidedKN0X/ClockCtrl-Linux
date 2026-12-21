@@ -49,6 +49,7 @@ pub fn open_named(w: &Window, name: &str) {
             }
         }
         "cities" => crate::ui::clock::city_picker(w),
+        "toast" => w.toast("A message that is long enough to wrap over two lines"),
         "egg" => crate::ui::egg::fire(w, crate::i18n::t("Exactly 10.00 seconds 🥇")),
         _ => {}
     }
