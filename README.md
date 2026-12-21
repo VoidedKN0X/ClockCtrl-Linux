@@ -1,6 +1,6 @@
 # ClockCtrl for Linux phones
 
-[![Tests](https://github.com/VoidedKN0X/ClockCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/ClockCtrl-Linux/actions/workflows/ci.yml)
+[![Tests](https://github.com/VoidedKN0X/ClockCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/ClockCtrl-Linux/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/VoidedKN0X/ClockCtrl-Linux?label=release)](https://github.com/VoidedKN0X/ClockCtrl-Linux/releases/latest) [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 **A private, offline clock app for postmarketOS / Phosh: alarms, world clock, timers and a stopwatch.**
 
@@ -133,6 +133,46 @@ gdbus call --session --dest com.vknxworks.ClockCtrl --object-path /com/vknxworks
 
 Turn off alarms in GNOME Clocks (if installed) so they don't ring twice; ClockCtrl never touches its data.
 
+## Built by GitHub
+
+**Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
+from the code in this repository, natively on aarch64 in Alpine edge, after the tests pass; the job that
+builds has no secrets and the job that publishes runs none of the app's code.
+
+**Check a download.** Compare `sha256sum ClockCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
+the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
+`gh attestation verify ClockCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/ClockCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
+(the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
+
+## Privacy
+
+ClockCtrl has no server of its own and no analytics. It only talks to the servers and services you set up or that the app is for, and sends your data, sign-ins and keys nowhere else.
+
+## Security
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/ClockCtrl-Linux/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
+
+## What can't exist on Phosh
+
+**Showing the ringing screen and the sunrise page over the lock screen**: Wayland's lock screen covers
+every app window, so ClockCtrl shows an urgent notification there instead (it turns the screen on, with
+Snooze and Dismiss), and the ringing window or sunrise page is in front as soon as you unlock; ringing
+before the very first unlock after a restart works once Phosh's session has started (autologin with the
+lock screen). **Snoozing with the volume keys**: Phosh keeps the volume keys for itself (they change the volume),
+so Snooze is on the ringing screen and the notification. **A separate alarm volume** doesn't exist in PipeWire: ClockCtrl turns the speaker up to
+the alarm volume you pick while it rings (Alarm Stream role) and puts it back after. **Waking from
+suspend** needs root, hence the optional wake helper. **The alarm icon in the status bar** and **Live
+Update timer chips** are Android's; Phosh shows the notifications instead. **Hide in screenshots** and
+**Hide in recent apps**: Wayland compositors give apps no way to keep their window out of screenshots or
+the app switcher, so those switches are left out (a settings file from Android that has them is still
+imported). **Android's notification, full-screen and exact-alarm permissions** map to Phosh's per-app
+notification switches (the Alarms tab warns and turns them back on) and the wake helper. **The phone's
+screen lock for "Forgot PIN?"** maps to the phone's own password prompt (polkit). **Android's ringtone
+picker** maps to ClockCtrl's own list of the phone's sounds plus any sound file you pick. **Per-app
+language** is an Android setting; ClockCtrl follows the phone's language. **Colour from wallpaper** takes the
+accent colour chosen in the phone's settings (Phosh has no wallpaper colours like Material You) and works
+out the tones from it, as Android does with the app's own colour.
+
 ## Development
 
 Building from source and testing: [DEVELOPMENT.md](DEVELOPMENT.md).
@@ -196,38 +236,6 @@ Native apps for self-hosted services and everyday tools, all with the same desig
 | WakeCtrl | Keep the screen awake, per app or while charging | [WakeCtrl](https://github.com/VoidedKN0X/WakeCtrl) | – |
 | WrtCtrl | Manage your OpenWrt router | [WrtCtrl](https://github.com/VoidedKN0X/WrtCtrl) | [WrtCtrl-Linux](https://github.com/VoidedKN0X/WrtCtrl-Linux) |
 
-## Built by GitHub
-
-**Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
-from the code in this repository, natively on aarch64 in Alpine edge, after the tests pass; the job that
-builds has no secrets and the job that publishes runs none of the app's code.
-
-**Check a download.** Compare `sha256sum ClockCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
-the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
-`gh attestation verify ClockCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/ClockCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
-(the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
-
-## Licence
+## License
 
 GPL-3.0, like ClockCtrl.
-
-## What can't exist on Phosh
-
-**Showing the ringing screen and the sunrise page over the lock screen**: Wayland's lock screen covers
-every app window, so ClockCtrl shows an urgent notification there instead (it turns the screen on, with
-Snooze and Dismiss), and the ringing window or sunrise page is in front as soon as you unlock; ringing
-before the very first unlock after a restart works once Phosh's session has started (autologin with the
-lock screen). **Snoozing with the volume keys**: Phosh keeps the volume keys for itself (they change the volume),
-so Snooze is on the ringing screen and the notification. **A separate alarm volume** doesn't exist in PipeWire: ClockCtrl turns the speaker up to
-the alarm volume you pick while it rings (Alarm Stream role) and puts it back after. **Waking from
-suspend** needs root, hence the optional wake helper. **The alarm icon in the status bar** and **Live
-Update timer chips** are Android's; Phosh shows the notifications instead. **Hide in screenshots** and
-**Hide in recent apps**: Wayland compositors give apps no way to keep their window out of screenshots or
-the app switcher, so those switches are left out (a settings file from Android that has them is still
-imported). **Android's notification, full-screen and exact-alarm permissions** map to Phosh's per-app
-notification switches (the Alarms tab warns and turns them back on) and the wake helper. **The phone's
-screen lock for "Forgot PIN?"** maps to the phone's own password prompt (polkit). **Android's ringtone
-picker** maps to ClockCtrl's own list of the phone's sounds plus any sound file you pick. **Per-app
-language** is an Android setting; ClockCtrl follows the phone's language. **Colour from wallpaper** takes the
-accent colour chosen in the phone's settings (Phosh has no wallpaper colours like Material You) and works
-out the tones from it, as Android does with the app's own colour.
