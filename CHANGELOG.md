@@ -4,6 +4,10 @@ What changed in each release of ClockCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.ClockCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.10 (2026-12-22)
+
+Tapping the tab you are already on scrolls its page back to the top.
+
 ## v1.0.9 (2026-12-21)
 
 Battery: ClockCtrl no longer keeps redrawing the clock, timers or stopwatch while it is behind another app, and the Timer tab is quiet when no timer runs (alarms and timers still ring on time). Messages now sit above the tab bar and show their whole text.
