@@ -160,6 +160,8 @@ pub struct ClockData {
     pub alarm_volume: i32,
     /// Snoozed alarms (Android keeps these as pending alarms).
     pub snoozed: Vec<Snooze>,
+    /// The quiet "upcoming alarm" notice shows this many minutes before an alarm rings (0: off).
+    pub upcoming_minutes: i32,
 }
 
 impl Default for ClockData {
@@ -177,6 +179,7 @@ impl Default for ClockData {
             timer_vibrate: true,
             alarm_volume: 80,
             snoozed: vec![],
+            upcoming_minutes: 120,
         }
     }
 }

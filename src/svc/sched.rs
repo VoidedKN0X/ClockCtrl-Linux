@@ -14,7 +14,7 @@ use crate::data::model::ClockData;
 use crate::data::paths::now_ms;
 use crate::data::{store, sunrise};
 use crate::events::{self, Event};
-use crate::svc::{notify, ops, ring, system, wake};
+use crate::svc::{notify, ops, ring, system, upcoming, wake};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Due {
@@ -22,6 +22,8 @@ enum Due {
     Snooze(i32),
     Sunrise(i32),
     Timer(i32),
+    /// The moment an alarm's "upcoming alarm" notice is due: nothing rings, the phone isn't woken.
+    Upcoming(i32),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -105,6 +107,10 @@ fn plan(d: &ClockData, now: i64) -> Vec<Ev> {
             if let Some(pre) = sunrise::pre_alarm_at(t, a.sunrise_minutes, now) {
                 out.push(Ev { at: pre, due: Due::Sunrise(a.id) });
             }
+            // A notice that is due already is shown by upcoming::sync, not by the timer.
+            if let Some(n) = upcoming::notice_at(t, d.upcoming_minutes, now).filter(|n| *n > now) {
+                out.push(Ev { at: n, due: Due::Upcoming(a.id) });
+            }
         }
     }
     for s in &d.snoozed {
@@ -137,6 +143,8 @@ fn fire(ev: Ev, now: i64) {
             }
         }
         Due::Sunrise(id) => crate::svc::sunrise::begin(id),
+        // Shown by upcoming::sync at the end of this round.
+        Due::Upcoming(_) => {}
         Due::Timer(id) => {
             if d.timer(id).is_some_and(|t| t.running() && t.end_at <= now + 500) {
                 ring::ring_timer(id);
@@ -168,8 +176,10 @@ pub fn reschedule() {
     let now = now_ms();
     let d = store::get();
     let p = plan(&d, now);
-    let next = p.iter().map(|e| e.at).find(|at| *at > now);
-    arm(next);
+    upcoming::sync(&d, now);
+    // The timer also runs for a notice; the phone is only woken (and kept awake) for what rings.
+    arm(p.iter().map(|e| e.at).find(|at| *at > now));
+    let next = p.iter().filter(|e| !matches!(e.due, Due::Upcoming(_))).map(|e| e.at).find(|at| *at > now);
     wake::set(next);
     // The last minute before something is due, and running timers when the phone can't be
     // woken from suspend: no sleeping.
@@ -188,7 +198,7 @@ pub fn reschedule() {
         // Let go of the inhibitor again if nothing rings after all.
         glib::timeout_add_local_once(std::time::Duration::from_secs(70), || {
             let now = now_ms();
-            let next = ARMED.with(|a| a.borrow().iter().map(|e| e.at).min());
+            let next = ARMED.with(|a| a.borrow().iter().filter(|e| !matches!(e.due, Due::Upcoming(_))).map(|e| e.at).min());
             if next.is_none_or(|n| n - now > 60_000) {
                 reschedule();
             }

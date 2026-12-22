@@ -88,6 +88,22 @@ pub fn sunrise(a: &Alarm, ring_at: i64, take_over: bool) {
     send(&format!("sunrise-{}", a.id), format!("{ring_at}:{take_over}"), &n);
 }
 
+/// The quiet notice some time before an alarm rings, with a button to skip that ring.
+pub fn upcoming(a: &Alarm, ring_at: i64) {
+    let title = if a.label.is_empty() { t("Upcoming alarm").to_string() } else { a.label.clone() };
+    let n = new(&title, Some(&f("Rings at {time}", &[("time", &time_text(ring_at))])), "alarm-symbolic", "alarms");
+    n.set_priority(gio::NotificationPriority::Low);
+    // Skipping from here would get round the dismiss sum.
+    if a.challenge <= 0 {
+        n.add_button_with_target_value(t("Skip this alarm"), "app.alarm-skip", Some(&a.id.to_variant()));
+    }
+    send(&format!("upcoming-{}", a.id), format!("{ring_at}"), &n);
+}
+
+pub fn cancel_upcoming(id: i32) {
+    withdraw(&format!("upcoming-{id}"));
+}
+
 pub fn cancel_sunrise(id: i32) {
     withdraw(&format!("sunrise-{id}"));
 }

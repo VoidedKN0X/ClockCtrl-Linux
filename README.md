@@ -35,6 +35,9 @@ Part of the Ctrl series by VKNXWorks.
 - **Ringing screen** with Snooze and Dismiss, also on the notification. Snooze length, how long an alarm
   rings before it goes quiet, and gradually louder sound are in Settings; an alarm that goes quiet leaves
   a **missed alarm** notification. A snoozed alarm shows a notification with Dismiss
+- **Upcoming alarm notice**: a quiet notification some time before an alarm rings (2 hours by default; 30 minutes,
+  1 hour or off in Settings) with **Skip this alarm**, for the morning you're up before your alarm. It never wakes
+  the phone: a sleeping phone shows it when it next wakes. Alarms with a dismiss sum get the notice without the button.
 - **Sunrise alarm** (per alarm): 5 to 30 minutes before the alarm, a full-screen page slowly turns from a
   deep warm colour to bright white while the screen brightens, then the sound fades in. If you're using the
   phone then, a quiet notification shows instead. **I'm awake** skips that ring

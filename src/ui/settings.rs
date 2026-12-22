@@ -101,6 +101,15 @@ fn build(win: &Window, col: &gtk::Box) {
     g.add(&choice_row(parent, t("Gradually louder"), "clockctrl-trending-up-symbolic", grad, d.gradual_seconds, None, |s| {
         store::update(|d| d.gradual_seconds = s);
     }));
+    let before = |m: i32| match m {
+        0 => t("Off").to_string(),
+        60 => f("{time} before", &[("time", &t("1 hour"))]),
+        m if m % 60 == 0 => f("{time} before", &[("time", &f("{n} hours", &[("n", &(m / 60))]))]),
+        m => f("{time} before", &[("time", &minutes(m))]),
+    };
+    g.add(&choice_row(parent, t("Notice before an alarm"), "clockctrl-snooze-symbolic", crate::svc::upcoming::CHOICES.iter().map(|m| (*m, before(*m))).collect(), d.upcoming_minutes, Some(before(d.upcoming_minutes)), |m| {
+        store::update(|d| d.upcoming_minutes = m);
+    }));
     g.add(&choice_row(parent, t("Week starts on"), "clockctrl-week-symbolic", WeekStart::ALL.iter().map(|w| (*w, week_label(*w).to_string())).collect(), s.week_start, None, |w| set(|s| s.week_start = w)));
     let vol_name = |v: i32| if v <= 0 { t("Phone's volume").to_string() } else { format!("{v} %") };
     g.add(&choice_row(parent, t("Alarm volume"), "audio-volume-high-symbolic", [0, 50, 60, 70, 80, 90, 100].iter().map(|v| (*v, vol_name(*v))).collect(), d.alarm_volume, Some(vol_name(d.alarm_volume)), |v| {
@@ -230,6 +239,7 @@ fn backup_group(win: &Window, col: &gtk::Box) {
                 snooze_minutes: Some(d.snooze_minutes),
                 ring_minutes: Some(d.ring_minutes),
                 gradual_seconds: Some(d.gradual_seconds),
+                upcoming_minutes: Some(d.upcoming_minutes),
                 timer_vibrate: Some(d.timer_vibrate),
                 cities: Some(d.cities.clone()),
                 ..Default::default()

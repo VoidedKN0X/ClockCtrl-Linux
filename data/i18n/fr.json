@@ -226,5 +226,11 @@
 "{n} seconds": "{n} secondes",
 "{time} ago": "Il y a {time}",
 "{time} timer": "Minuteur de {time}",
-"Only the system may set the phone's wake-up clock. Switch on ClockCtrl's small wake helper once: run \"sudo systemctl enable --now clockctrl-wake@$USER.path\". It only reads the time of your next alarm and wakes the phone then; ClockCtrl itself keeps running as you.": "Seul le système peut régler le réveil matériel du téléphone. Activez une fois le petit assistant de réveil de ClockCtrl : lancez « sudo systemctl enable --now clockctrl-wake@$USER.path ». Il lit uniquement l'heure de votre prochaine alarme et réveille le téléphone à ce moment ; ClockCtrl lui-même continue de tourner sous votre compte."
+"Only the system may set the phone's wake-up clock. Switch on ClockCtrl's small wake helper once: run \"sudo systemctl enable --now clockctrl-wake@$USER.path\". It only reads the time of your next alarm and wakes the phone then; ClockCtrl itself keeps running as you.": "Seul le système peut régler le réveil matériel du téléphone. Activez une fois le petit assistant de réveil de ClockCtrl : lancez « sudo systemctl enable --now clockctrl-wake@$USER.path ». Il lit uniquement l'heure de votre prochaine alarme et réveille le téléphone à ce moment ; ClockCtrl lui-même continue de tourner sous votre compte.",
+"Upcoming alarm": "Alarme à venir",
+"Rings at {time}": "Sonne à {time}",
+"Notice before an alarm": "Avis avant une alarme",
+"{time} before": "{time} avant",
+"1 hour": "1 heure",
+"{n} hours": "{n} heures"
 }

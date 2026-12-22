@@ -83,6 +83,8 @@ pub struct SettingsBackup {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gradual_seconds: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub upcoming_minutes: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub timer_vibrate: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cities: Option<Vec<String>>,
@@ -102,6 +104,7 @@ impl Default for SettingsBackup {
             snooze_minutes: None,
             ring_minutes: None,
             gradual_seconds: None,
+            upcoming_minutes: None,
             timer_vibrate: None,
             cities: None,
         }
@@ -209,6 +212,9 @@ pub fn apply_clock_settings(b: &SettingsBackup, d: &mut ClockData, valid_zone: i
     }
     if let Some(v) = b.gradual_seconds.filter(|v| (0..=300).contains(v)) {
         d.gradual_seconds = v;
+    }
+    if let Some(v) = b.upcoming_minutes.filter(|v| (0..=720).contains(v)) {
+        d.upcoming_minutes = v;
     }
     if let Some(v) = b.timer_vibrate {
         d.timer_vibrate = v;

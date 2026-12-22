@@ -7,4 +7,5 @@ pub mod sched;
 pub mod sound;
 pub mod sunrise;
 pub mod system;
+pub mod upcoming;
 pub mod wake;

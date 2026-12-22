@@ -226,5 +226,11 @@
 "{n} seconds": "{n} seconden",
 "{time} ago": "{time} geleden",
 "{time} timer": "Timer van {time}",
-"Only the system may set the phone's wake-up clock. Switch on ClockCtrl's small wake helper once: run \"sudo systemctl enable --now clockctrl-wake@$USER.path\". It only reads the time of your next alarm and wakes the phone then; ClockCtrl itself keeps running as you.": "Alleen het systeem mag de wekklok van de telefoon instellen. Zet één keer de kleine wekhulp van ClockCtrl aan: voer \"sudo systemctl enable --now clockctrl-wake@$USER.path\" uit. Die leest alleen het tijdstip van je volgende wekker en wekt de telefoon dan; ClockCtrl zelf blijft als jij draaien."
+"Only the system may set the phone's wake-up clock. Switch on ClockCtrl's small wake helper once: run \"sudo systemctl enable --now clockctrl-wake@$USER.path\". It only reads the time of your next alarm and wakes the phone then; ClockCtrl itself keeps running as you.": "Alleen het systeem mag de wekklok van de telefoon instellen. Zet één keer de kleine wekhulp van ClockCtrl aan: voer \"sudo systemctl enable --now clockctrl-wake@$USER.path\" uit. Die leest alleen het tijdstip van je volgende wekker en wekt de telefoon dan; ClockCtrl zelf blijft als jij draaien.",
+"Upcoming alarm": "Komende wekker",
+"Rings at {time}": "Gaat af om {time}",
+"Notice before an alarm": "Melding vóór een wekker",
+"{time} before": "{time} ervoor",
+"1 hour": "1 uur",
+"{n} hours": "{n} uur"
 }
