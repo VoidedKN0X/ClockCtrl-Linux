@@ -4,6 +4,10 @@ What changed in each release of ClockCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.ClockCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.11 (2026-12-22)
+
+A quiet notice some time before an alarm rings (2 hours by default; 30 minutes, 1 hour or off in Settings), with a button to skip that ring. It never wakes the phone.
+
 ## v1.0.10 (2026-12-22)
 
 Tapping the tab you are already on scrolls its page back to the top.
