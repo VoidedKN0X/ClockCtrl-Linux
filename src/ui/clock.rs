@@ -69,6 +69,13 @@ fn ring() -> (gtk::Widget, Rc<dyn Fn(f64)>) {
             }
             anim.set((shown.get(), target, std::time::Instant::now()));
             let Some(area) = area.upgrade() else { return };
+            // With seconds shown the ring moves a little every second: drawn at once, together with the
+            // seconds in the text. Easing there kept the screen drawing all the time (two thirds of a core).
+            if !moving.get() && (target - shown.get()).abs() < 0.05 {
+                shown.set(target);
+                area.queue_draw();
+                return;
+            }
             if moving.replace(true) {
                 return;
             }
