@@ -121,7 +121,7 @@
 "Off": "Désactivé",
 "Offline · nothing leaves this phone": "Hors ligne · rien ne quitte ce téléphone",
 "Once": "Une fois",
-"Only strong biometrics such as your fingerprint, checked by the phone's secure hardware. The PIN is still needed after a restart and every 72 hours.": "Uniquement la biométrie forte, comme votre empreinte, vérifiée par le matériel sécurisé du téléphone. Le code PIN reste demandé après un redémarrage et toutes les 72 heures.",
+"Your fingerprint, checked by the phone itself. The PIN is still needed after a restart and every 72 hours.": "Votre empreinte, vérifiée par le téléphone lui-même. Le code PIN reste nécessaire après un redémarrage et toutes les 72 heures.",
 "Only the next ring; it repeats as usual after that": "Seulement la prochaine sonnerie ; elle se répète ensuite normalement",
 "Only the system may set the phone's wake-up clock. Install ClockCtrl's small wake helper once: in the ClockCtrl folder you downloaded, run \"sudo sh install.sh\". It only reads the time of your next alarm and wakes the phone then; ClockCtrl itself keeps running as you.": "Seul le système peut régler le réveil matériel du téléphone. Installez une fois le petit assistant de réveil de ClockCtrl : dans le dossier ClockCtrl téléchargé, lancez « sudo sh install.sh ». Il lit uniquement l'heure de votre prochaine alarme et réveille le téléphone à ce moment ; ClockCtrl lui-même continue de tourner sous votre compte.",
 "Only when the app restarts": "Uniquement au redémarrage de l'application",

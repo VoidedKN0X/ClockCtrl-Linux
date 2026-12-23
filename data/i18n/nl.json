@@ -121,7 +121,7 @@
 "Off": "Uit",
 "Offline · nothing leaves this phone": "Offline · niets verlaat deze telefoon",
 "Once": "Eenmalig",
-"Only strong biometrics such as your fingerprint, checked by the phone's secure hardware. The PIN is still needed after a restart and every 72 hours.": "Alleen sterke biometrie zoals je vingerafdruk, gecontroleerd door de beveiligde hardware van je telefoon. De pincode blijft nodig na een herstart en om de 72 uur.",
+"Your fingerprint, checked by the phone itself. The PIN is still needed after a restart and every 72 hours.": "Je vingerafdruk, gecontroleerd door de telefoon zelf. De pincode blijft nodig na een herstart en om de 72 uur.",
 "Only the next ring; it repeats as usual after that": "Alleen de volgende keer; daarna herhaalt hij gewoon",
 "Only the system may set the phone's wake-up clock. Install ClockCtrl's small wake helper once: in the ClockCtrl folder you downloaded, run \"sudo sh install.sh\". It only reads the time of your next alarm and wakes the phone then; ClockCtrl itself keeps running as you.": "Alleen het systeem mag de wekklok van de telefoon instellen. Installeer één keer de kleine wekhulp van ClockCtrl: voer in de ClockCtrl-map die je hebt gedownload \"sudo sh install.sh\" uit. Die leest alleen het tijdstip van je volgende wekker en wekt de telefoon dan; ClockCtrl zelf blijft als jij draaien.",
 "Only when the app restarts": "Alleen als de app herstart",
