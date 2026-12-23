@@ -4,6 +4,10 @@ What changed in each release of ClockCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.ClockCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.15 (2026-12-23)
+
+Fixed: "Skip this alarm" on a notification that was still there from before, or tapped twice, could skip the next day's alarm. The button now only skips the ring the notification was shown for.
+
 ## v1.0.14 (2026-12-23)
 
 With seconds shown, the clock page uses about a tenth of the processor time it did: the ring now moves once a second, together with the seconds.

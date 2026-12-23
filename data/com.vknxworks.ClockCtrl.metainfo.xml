@@ -61,6 +61,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.15" date="2026-12-23">
+      <description>
+        <p>Fixed: "Skip this alarm" on a notification that was still there from before, or tapped twice, could skip the next day's alarm. The button now only skips the ring the notification was shown for.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/ClockCtrl-Linux/releases/tag/v1.0.15</url>
+    </release>
     <release version="1.0.14" date="2026-12-23">
       <description>
         <p>With seconds shown, the clock page uses about a tenth of the processor time it did: the ring now moves once a second, together with the seconds.</p>
