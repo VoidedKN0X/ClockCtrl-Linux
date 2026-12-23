@@ -186,7 +186,7 @@ dependencies = [
 
 [[package]]
 name = "clockctrl"
-version = "1.0.11"
+version = "1.0.12"
 dependencies = [
  "aes-gcm",
  "async-channel",

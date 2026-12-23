@@ -4,6 +4,10 @@ What changed in each release of ClockCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.ClockCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.12 (2026-12-23)
+
+Fixed at large text: the timer's and stopwatch's buttons made the pages wider than the screen in German, the time ran over the clock's ring, and long messages were cut off.
+
 ## v1.0.11 (2026-12-22)
 
 A quiet notice some time before an alarm rings (2 hours by default; 30 minutes, 1 hour or off in Settings), with a button to skip that ring. It never wakes the phone.
