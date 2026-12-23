@@ -2,7 +2,13 @@
 Type=Application
 Name=ClockCtrl
 GenericName=Clock
+GenericName[nl]=Klok
+GenericName[fr]=Horloge
+GenericName[de]=Uhr
 Comment=Alarms, world clock, timers and a stopwatch, offline
+Comment[nl]=Wekkers, wereldklok, timers en een stopwatch, offline
+Comment[fr]=Alarmes, horloge mondiale, minuteurs et chronomètre, hors ligne
+Comment[de]=Wecker, Weltuhr, Timer und Stoppuhr, offline
 Exec=clockctrl
 Icon=com.vknxworks.ClockCtrl
 Terminal=false

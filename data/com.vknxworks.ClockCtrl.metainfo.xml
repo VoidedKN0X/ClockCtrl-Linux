@@ -5,20 +5,50 @@
   <project_license>GPL-3.0-only</project_license>
   <name>ClockCtrl</name>
   <summary>Alarms, world clock, timers and a stopwatch, offline</summary>
+  <summary xml:lang="nl">Wekkers, wereldklok, timers en een stopwatch, offline</summary>
+  <summary xml:lang="fr">Alarmes, horloge mondiale, minuteurs et chronomètre, hors ligne</summary>
+  <summary xml:lang="de">Wecker, Weltuhr, Timer und Stoppuhr, offline</summary>
   <developer id="com.vknxworks">
     <name>VKNXWorks</name>
   </developer>
   <description>
     <p>ClockCtrl is a private, offline clock app: alarms that wake the phone from sleep and ring over the lock screen, a world clock, several timers at once and a stopwatch with laps. It never goes online.</p>
+    <p xml:lang="nl">ClockCtrl is een private, offline klokapp: wekkers die de telefoon uit slaapstand halen en over het vergrendelscherm rinkelen, een wereldklok, meerdere timers tegelijk en een stopwatch met rondetijden. Het gaat nooit online.</p>
+    <p xml:lang="fr">ClockCtrl est une app horloge privée et hors ligne : des alarmes qui sortent le téléphone de veille et sonnent par-dessus l'écran de verrouillage, une horloge mondiale, plusieurs minuteurs à la fois et un chronomètre avec tours. Elle ne va jamais en ligne.</p>
+    <p xml:lang="de">ClockCtrl ist eine private Offline-Uhr: Wecker, die das Telefon aus dem Schlaf holen und über dem Sperrbildschirm klingeln, eine Weltuhr, mehrere Timer zugleich und eine Stoppuhr mit Runden. Sie geht nie online.</p>
     <p>It is the Linux port of ClockCtrl for Android, written natively in Rust with GTK 4 and libadwaita.</p>
+    <p xml:lang="nl">Het is de Linux-versie van ClockCtrl voor Android, rechtstreeks in Rust geschreven met GTK 4 en libadwaita.</p>
+    <p xml:lang="fr">C'est la version Linux de ClockCtrl pour Android, écrite nativement en Rust avec GTK 4 et libadwaita.</p>
+    <p xml:lang="de">Es ist die Linux-Version von ClockCtrl für Android, nativ in Rust mit GTK 4 und libadwaita geschrieben.</p>
     <ul>
       <li>Alarms that wake the phone from suspend, with a ringing screen</li>
+      <li xml:lang="nl">Wekkers die de telefoon uit slaapstand halen, met een eigen belscherm</li>
+      <li xml:lang="fr">Alarmes qui sortent le téléphone de veille, avec un écran de sonnerie</li>
+      <li xml:lang="de">Wecker, die das Telefon aus dem Schlaf holen, mit eigenem Klingelbildschirm</li>
       <li>Sunrise alarms, and a sum to solve before an alarm stops</li>
+      <li xml:lang="nl">Zonsopgangwekkers, en een som die je oplost voor de wekker stopt</li>
+      <li xml:lang="fr">Alarmes lever de soleil, et un calcul à résoudre avant qu'une alarme s'arrête</li>
+      <li xml:lang="de">Sonnenaufgangswecker und eine Rechenaufgabe, bevor ein Wecker verstummt</li>
       <li>World clock</li>
+      <li xml:lang="nl">Wereldklok</li>
+      <li xml:lang="fr">Horloge mondiale</li>
+      <li xml:lang="de">Weltuhr</li>
       <li>Several timers at once</li>
+      <li xml:lang="nl">Meerdere timers tegelijk</li>
+      <li xml:lang="fr">Plusieurs minuteurs à la fois</li>
+      <li xml:lang="de">Mehrere Timer zugleich</li>
       <li>Stopwatch with laps</li>
+      <li xml:lang="nl">Stopwatch met rondetijden</li>
+      <li xml:lang="fr">Chronomètre avec tours</li>
+      <li xml:lang="de">Stoppuhr mit Runden</li>
       <li>Export and import of your alarms and settings</li>
+      <li xml:lang="nl">Export en import van je wekkers en instellingen</li>
+      <li xml:lang="fr">Export et import de vos alarmes et réglages</li>
+      <li xml:lang="de">Export und Import deiner Wecker und Einstellungen</li>
       <li>App lock, in English, Dutch, French and German</li>
+      <li xml:lang="nl">App-vergrendeling, in het Engels, Nederlands, Frans en Duits</li>
+      <li xml:lang="fr">Verrouillage de l'app, en anglais, néerlandais, français et allemand</li>
+      <li xml:lang="de">App-Sperre, auf Englisch, Niederländisch, Französisch und Deutsch</li>
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.ClockCtrl.desktop</launchable>
