@@ -149,8 +149,8 @@ fn card(win: &Window, tm: &Timer) -> (gtk::Widget, Rc<dyn Fn(i64)>) {
     }
     bar.set_visible(!ringing);
     c.append(&bar);
-    let row = hbox(10);
-    row.set_homogeneous(true);
+    // (Not equally wide: at large text the German names didn't fit twice the longest.)
+    let row = hbox(8);
     if ringing {
         row.append(&pill(t("Stop"), "window-close-symbolic", "on-accent", move || {
             ring::stop_timer(Some(id));

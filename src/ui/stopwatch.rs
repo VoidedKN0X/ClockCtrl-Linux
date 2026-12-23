@@ -39,8 +39,9 @@ pub fn view(win: &Window) -> gtk::Widget {
     let bclamp = adw::Clamp::builder().maximum_size(420).child(&buttons).build();
     top.append(&bclamp);
     root.append(&top);
-    let actions = hbox(6);
-    actions.set_halign(gtk::Align::End);
+    // (Two lines when both names don't fit next to each other.)
+    let actions = adw::WrapBox::builder().child_spacing(6).line_spacing(0).align(1.0).build();
+    actions.set_margin_start(12);
     actions.set_margin_end(12);
     actions.set_margin_top(6);
     root.append(&actions);
@@ -72,7 +73,7 @@ pub fn view(win: &Window) -> gtk::Widget {
             } else {
                 buttons.append(&big(t("Start"), "media-playback-start-symbolic", true, || ops::watch_start(true)));
             }
-            clear(&actions);
+            actions.remove_all();
             while let Some(c) = laps.first_child() {
                 laps.remove(&c);
             }
