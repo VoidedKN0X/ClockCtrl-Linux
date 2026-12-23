@@ -44,15 +44,33 @@ pub fn after_ring(id: i32) {
     });
 }
 
+/// [a] with its next ring skipped (a one-time alarm switches off). With [only], just when that
+/// ring is still the next one: None when it has rung, was skipped already or was changed.
+fn skipped(a: Alarm, only: Option<i64>, now: i64) -> Option<Alarm> {
+    if only.is_some_and(|ring_at| !a.enabled || a.next(now) != Some(ring_at)) {
+        return None;
+    }
+    if !a.repeating() {
+        return Some(Alarm { enabled: false, date: None, ..a });
+    }
+    let next = a.next(now)?;
+    Some(Alarm { skip_until: next + 60_000, ..a })
+}
+
 /// Skip the next ring (a one-time alarm switches off).
 pub fn skip_next(id: i32) {
-    let Some(a) = store::get().alarm(id).cloned() else { return };
-    if !a.repeating() {
-        save_alarm(Alarm { enabled: false, date: None, ..a });
-        return;
+    if let Some(a) = store::get().alarm(id).cloned().and_then(|a| skipped(a, None, now_ms())) {
+        save_alarm(a);
     }
-    let Some(next) = a.next(now_ms()) else { return };
-    save_alarm(Alarm { skip_until: next + 60_000, ..a });
+}
+
+/// "Skip this alarm" on a notification: skips the ring it was shown for and no other. A notice
+/// can outlive that ring (ClockCtrl was stopped and started again), or be tapped twice; skipping
+/// "the next one" then would silence tomorrow's alarm.
+pub fn skip_ring(id: i32, ring_at: i64) {
+    if let Some(a) = store::get().alarm(id).cloned().and_then(|a| skipped(a, Some(ring_at), now_ms())) {
+        save_alarm(a);
+    }
 }
 
 pub fn snooze_alarm(id: i32, until: i64) {
@@ -210,4 +228,42 @@ pub fn watch_lap(from_app: bool) {
 
 pub fn watch_reset(from_app: bool) {
     watch(from_app, |s| *s = Stopwatch::default());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const MIN: i64 = 60_000;
+    const DAY: i64 = 24 * 60 * MIN;
+
+    #[test]
+    fn a_notice_skips_only_its_own_ring() {
+        let now = 1_797_000_000_000;
+        let daily = Alarm { id: 1, hour: 7, minute: 0, days: vec![1, 2, 3, 4, 5, 6, 7], ..Alarm::default() };
+        let ring = daily.next(now).unwrap();
+        let tomorrow = daily.next(ring).unwrap();
+        // The ring it was shown for: skipped, the day after rings.
+        let done = skipped(daily.clone(), Some(ring), ring - 30 * MIN).unwrap();
+        assert_eq!(done.next(ring - 30 * MIN), Some(tomorrow));
+        // A second tap, or a tap after it has rung: tomorrow's ring stays.
+        assert_eq!(skipped(done, Some(ring), ring - 29 * MIN), None);
+        assert_eq!(skipped(daily.clone(), Some(ring), ring), None);
+        assert_eq!(skipped(daily.clone(), Some(ring), ring + 5 * MIN), None);
+        // Moved to another time after the notice: that new time rings.
+        assert_eq!(skipped(Alarm { hour: 8, ..daily.clone() }, Some(ring), ring - 30 * MIN), None);
+        // From the app itself the next ring is meant, whichever that is.
+        assert_eq!(skipped(daily, None, ring).unwrap().next(ring), daily_next(tomorrow));
+
+        let once = Alarm { id: 2, hour: 7, minute: 0, ..Alarm::default() };
+        let r1 = once.next(now).unwrap();
+        assert!(!skipped(once.clone(), Some(r1), r1 - MIN).unwrap().enabled);
+        // Rung (switched off), then switched on again for the next day: the old notice does nothing.
+        assert_eq!(skipped(Alarm { enabled: false, ..once.clone() }, Some(r1), r1 - MIN), None);
+        assert_eq!(skipped(once, Some(r1), r1 + MIN), None);
+    }
+
+    fn daily_next(ring: i64) -> Option<i64> {
+        Alarm { hour: 7, minute: 0, days: vec![1, 2, 3, 4, 5, 6, 7], ..Alarm::default() }.next(ring + DAY / 2)
+    }
 }

@@ -347,13 +347,19 @@ fn install_actions(app: &adw::Application) {
     add("snooze", None, Box::new(|_| svc::ring::snooze()));
     add("dismiss", None, Box::new(|_| dismiss_from_outside()));
     add("timer-stop", Some(glib::VariantTy::INT32), Box::new(move |p| svc::ring::stop_timer(i32_of(p))));
-    for (name, f) in [("timer-add-minute", svc::ops::add_minute as fn(i32)), ("timer-pause", svc::ops::pause_timer), ("timer-resume", svc::ops::resume_timer), ("timer-reset", svc::ops::reset_timer), ("alarm-skip", svc::ops::skip_next), ("snooze-cancel", svc::ops::cancel_snooze)] {
+    for (name, f) in [("timer-add-minute", svc::ops::add_minute as fn(i32)), ("timer-pause", svc::ops::pause_timer), ("timer-resume", svc::ops::resume_timer), ("timer-reset", svc::ops::reset_timer), ("snooze-cancel", svc::ops::cancel_snooze)] {
         add(name, Some(glib::VariantTy::INT32), Box::new(move |p| {
             if let Some(id) = i32_of(p) {
                 f(id);
             }
         }));
     }
+    // Which alarm, and the ring its notification was shown for.
+    add("alarm-skip", Some(glib::VariantTy::new("(ix)").expect("type")), Box::new(|p| {
+        if let Some((id, ring_at)) = p.and_then(|v| v.get::<(i32, i64)>()) {
+            svc::ops::skip_ring(id, ring_at);
+        }
+    }));
     add("watch-pause", None, Box::new(|_| svc::ops::watch_pause(false)));
     add("watch-resume", None, Box::new(|_| svc::ops::watch_start(false)));
     add("watch-lap", None, Box::new(|_| svc::ops::watch_lap(false)));

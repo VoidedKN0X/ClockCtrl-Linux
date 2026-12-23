@@ -83,7 +83,7 @@ pub fn sunrise(a: &Alarm, ring_at: i64, take_over: bool) {
     n.set_default_action_and_target_value("app.show-sunrise", Some(&a.id.to_variant()));
     // Skipping from here would get round the dismiss sum; with one, skip on the sunrise page.
     if a.challenge <= 0 {
-        n.add_button_with_target_value(t("Skip this alarm"), "app.alarm-skip", Some(&a.id.to_variant()));
+        n.add_button_with_target_value(t("Skip this alarm"), "app.alarm-skip", Some(&(a.id, ring_at).to_variant()));
     }
     send(&format!("sunrise-{}", a.id), format!("{ring_at}:{take_over}"), &n);
 }
@@ -95,7 +95,7 @@ pub fn upcoming(a: &Alarm, ring_at: i64) {
     n.set_priority(gio::NotificationPriority::Low);
     // Skipping from here would get round the dismiss sum.
     if a.challenge <= 0 {
-        n.add_button_with_target_value(t("Skip this alarm"), "app.alarm-skip", Some(&a.id.to_variant()));
+        n.add_button_with_target_value(t("Skip this alarm"), "app.alarm-skip", Some(&(a.id, ring_at).to_variant()));
     }
     send(&format!("upcoming-{}", a.id), format!("{ring_at}"), &n);
 }
