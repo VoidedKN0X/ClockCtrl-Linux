@@ -4,6 +4,10 @@ What changed in each release of ClockCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.ClockCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.14 (2026-12-23)
+
+With seconds shown, the clock page uses about a tenth of the processor time it did: the ring now moves once a second, together with the seconds.
+
 ## v1.0.13 (2026-12-23)
 
 The app lock's settings now say correctly that your phone checks the fingerprint.
