@@ -4,6 +4,10 @@ What changed in each release of ClockCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.ClockCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.13 (2026-12-23)
+
+The app lock's settings now say correctly that your phone checks the fingerprint.
+
 ## v1.0.12 (2026-12-23)
 
 Fixed at large text: the timer's and stopwatch's buttons made the pages wider than the screen in German, the time ran over the clock's ring, and long messages were cut off.
