@@ -88,7 +88,7 @@ It installs in `/usr` with everything it needs, and updates with the rest of the
 On the phone (postmarketOS / Alpine edge, aarch64), the packages it uses (they come with Phosh):
 
 ```sh
-sudo apk add gtk4.0 libadwaita gnome-keyring gstreamer gst-plugins-base gst-plugins-good wireplumber
+sudo apk add gtk4.0 libadwaita gnome-keyring gstreamer gst-plugins-base gst-plugins-good wireplumber feedbackd
 ```
 
 Then download `ClockCtrl-Linux-<version>-aarch64-alpine.tar.gz` from the releases, and:
