@@ -220,7 +220,7 @@ async fn sync_mark() {
         if m.on {
             guard::mark_save("com.vknxworks.ClockCtrl", &m);
         } else {
-            guard::mark_clear("com.vknxworks.ClockCtrl");
+            let _ = guard::mark_clear("com.vknxworks.ClockCtrl");
         }
     })
     .await;
@@ -291,7 +291,7 @@ async fn store_pin(pin: &str, key: &[u8; 32]) -> bool {
     rand::thread_rng().fill_bytes(&mut salt);
     let p = pin.to_string();
     // Without the pepper (a keyring that doesn't answer) nothing is stored: the old PIN stays.
-    let Some(mut k) = tokio::task::spawn_blocking(move || guard::pepper("com.vknxworks.ClockCtrl", true).map(|pepper| kek(&p, &salt, Some(&pepper)))).await.ok().flatten() else { return false };
+    let Some(mut k) = tokio::task::spawn_blocking(move || guard::pepper("com.vknxworks.ClockCtrl", true).ok().flatten().map(|pepper| kek(&p, &salt, Some(&pepper)))).await.ok().flatten() else { return false };
     let wrapped = aes_seal(&k, key);
     guard::wipe(&mut k);
     let file = VaultFile { salt: b64().encode(salt), wrapped: b64().encode(wrapped), pin_len: pin.len(), v: WITH_PEPPER };
@@ -300,6 +300,7 @@ async fn store_pin(pin: &str, key: &[u8; 32]) -> bool {
 
 /// Turns the app lock on with [pin].
 pub async fn set_up(pin: String) -> bool {
+    guard::ask_again();
     let mut key = [0u8; 32];
     rand::thread_rng().fill_bytes(&mut key);
     if !store_pin(&pin, &key).await {
@@ -317,6 +318,7 @@ pub async fn set_up(pin: String) -> bool {
 
 /// A new PIN for the same vault key (needs it open).
 pub async fn change_pin(pin: String) -> bool {
+    guard::ask_again();
     let Some(key) = *KEY.lock().unwrap() else { return false };
     let ok = store_pin(&pin, &key).await;
     if ok {
@@ -336,7 +338,7 @@ pub async fn disable() {
     drop_key();
     LOCKED.store(false, Ordering::SeqCst);
     let _ = tokio::task::spawn_blocking(|| {
-        guard::mark_clear("com.vknxworks.ClockCtrl");
+        let _ = guard::mark_clear("com.vknxworks.ClockCtrl");
         guard::pepper_clear("com.vknxworks.ClockCtrl");
     })
     .await;
@@ -366,6 +368,7 @@ static PIN_GATE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// Checks [pin] (slow on purpose). Every try is counted before it's checked.
 pub async fn unlock_with_pin(pin: String) -> PinResult {
+    guard::ask_again();
     let _gate = PIN_GATE.lock().await;
     if lockout_remaining() > 0 {
         return PinResult::LockedOut;
@@ -391,7 +394,7 @@ pub async fn unlock_with_pin(pin: String) -> PinResult {
     let k = tokio::task::spawn_blocking(move || {
         if peppered {
             // A PIN stored with the pepper can't be checked without it (the keyring didn't answer).
-            guard::pepper("com.vknxworks.ClockCtrl", false).map(|p| kek(&pin2, &salt, Some(&p)))
+            guard::pepper("com.vknxworks.ClockCtrl", false).ok().flatten().map(|p| kek(&pin2, &salt, Some(&p)))
         } else {
             Some(kek(&pin2, &salt, None))
         }
@@ -518,7 +521,7 @@ pub async fn reset() {
     prefs_save(&p);
     LOCKED.store(false, Ordering::SeqCst);
     let _ = tokio::task::spawn_blocking(|| {
-        guard::mark_clear("com.vknxworks.ClockCtrl");
+        let _ = guard::mark_clear("com.vknxworks.ClockCtrl");
         guard::pepper_clear("com.vknxworks.ClockCtrl");
     })
     .await;
