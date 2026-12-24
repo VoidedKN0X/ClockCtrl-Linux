@@ -4,6 +4,11 @@ What changed in each release of ClockCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.ClockCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.17 (2026-12-24)
+
+the app lock now covers everything of ClockCtrl, open dialogs included. After unlocking, what was open and typed is still there. A ringing alarm or timer still shows over the lock, and you can snooze or stop it there.
+Fixed: opening a menu no longer counts as leaving the app, so it doesn't lock ClockCtrl.
+
 ## v1.0.16 (2026-12-24)
 
 If your phone's keyring doesn't answer, ClockCtrl says that your PIN couldn't be checked, and turning off the app lock or "Forgot PIN?" then leaves the lock on until it answers. After wrong PINs, a wait that is over no longer starts again when you open ClockCtrl again.
