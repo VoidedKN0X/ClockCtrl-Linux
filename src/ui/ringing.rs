@@ -31,7 +31,8 @@ pub fn present() {
     let w = match w {
         Some(w) => w,
         None => {
-            let w = adw::ApplicationWindow::builder().application(&app).title(t("Alarm")).default_width(400).default_height(800).build();
+            // It shows over the app lock too.
+            let w = crate::ui::cover::own(|| adw::ApplicationWindow::builder().application(&app).title(t("Alarm")).default_width(400).default_height(800).build());
             w.add_css_class("ringing-window");
             let keys = gtk::EventControllerKey::new();
             keys.set_propagation_phase(gtk::PropagationPhase::Capture);

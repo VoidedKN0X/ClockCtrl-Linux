@@ -42,7 +42,9 @@ impl Window {
         toasts.set_child(Some(&nav));
         let layer = gtk::Overlay::new();
         layer.set_child(Some(&toasts));
-        let win = adw::ApplicationWindow::builder().application(app).title("ClockCtrl").default_width(400).default_height(800).width_request(360).height_request(294).content(&layer).build();
+        let win = adw::ApplicationWindow::builder().application(app).title("ClockCtrl").default_width(400).default_height(800).width_request(360).height_request(294).build();
+        // As one of the lock's own: an alarm that already rings must not be hidden by a lock that comes later.
+        crate::ui::cover::own(|| crate::ui::cover::install(&win, &layer));
         // Closed screens and dialogs are freed (release.rs).
         crate::ui::release::watch(&win, &nav);
         win.connect_close_request(|_| {
@@ -73,6 +75,10 @@ impl Window {
         CURRENT.with(|c| c.borrow().clone())
     }
     pub fn present(&self) {
+        // Locked before it's on the screen again, not once it is.
+        if lock::enabled() && lock::needs_unlock() {
+            self.show_lock();
+        }
         self.0.win.present();
     }
     pub fn widget(&self) -> &adw::ApplicationWindow {
@@ -137,16 +143,10 @@ impl Window {
     }
 
     pub fn show_lock(&self) {
-        if self.0.nav.visible_page().and_then(|p| p.tag()).as_deref() == Some("lock") {
+        if crate::ui::cover::shown(&self.0.win) {
             return;
         }
         lock::lock();
-        // Nothing of the app shows while it's locked: open sheets and dialogs close.
-        let mut dialog = self.0.win.visible_dialog();
-        while let Some(d) = dialog {
-            d.force_close();
-            dialog = self.0.win.visible_dialog();
-        }
         crate::ui::lock::lock_screen(self);
     }
 
