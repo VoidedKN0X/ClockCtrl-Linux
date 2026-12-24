@@ -57,8 +57,11 @@ impl Window {
             let Some(me) = Window::current() else { return };
             if !w.is_active() {
                 lock::left_app();
-            } else if lock::needs_unlock() {
-                me.show_lock();
+            } else {
+                if lock::needs_unlock() {
+                    me.show_lock();
+                }
+                crate::data::away::here();
             }
         });
         let this = Self(Rc::new(Inner { win, nav, toasts, layer, pending: RefCell::new(vec![]), select_tab: RefCell::new(None) }));
