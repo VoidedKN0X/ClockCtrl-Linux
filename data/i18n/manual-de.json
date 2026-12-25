@@ -22,5 +22,16 @@
  "Theme": "Design",
  "Time zone and automatic time, in the phone's settings": "Zeitzone und automatische Uhrzeit, in den Einstellungen des Smartphones",
  "Wake the phone for alarms": "Smartphone für Wecker wecken",
- "Only the system may set the phone's wake-up clock. Switch on ClockCtrl's small wake helper once: run \"sudo systemctl enable --now clockctrl-wake@$USER.path\". It only reads the time of your next alarm and wakes the phone then; ClockCtrl itself keeps running as you.": "Nur das System darf die Weckuhr des Smartphones stellen. Schalte einmal den kleinen Weck-Helfer von ClockCtrl ein: Führe „sudo systemctl enable --now clockctrl-wake@$USER.path“ aus. Er liest nur die Uhrzeit deines nächsten Weckers und weckt das Smartphone dann; ClockCtrl selbst läuft weiter als du."
+ "Only the system may set the phone's wake-up clock. Switch on ClockCtrl's small wake helper once: run \"sudo systemctl enable --now clockctrl-wake@$USER.path\". It only reads the time of your next alarm and wakes the phone then; ClockCtrl itself keeps running as you.": "Nur das System darf die Weckuhr des Smartphones stellen. Schalte einmal den kleinen Weck-Helfer von ClockCtrl ein: Führe „sudo systemctl enable --now clockctrl-wake@$USER.path“ aus. Er liest nur die Uhrzeit deines nächsten Weckers und weckt das Smartphone dann; ClockCtrl selbst läuft weiter als du.",
+ "Waiting for the keyring": "Warten auf den Schlüsselbund",
+ "It isn't clear whether the app lock is on, because its file couldn't be read. This phone's keyring knows, and ClockCtrl goes on by itself as soon as it answers.": "Es ist unklar, ob die App-Sperre an ist, weil ihre Datei nicht gelesen werden konnte. Der Schlüsselbund dieses Telefons weiß es, und ClockCtrl macht von selbst weiter, sobald er antwortet.",
+ "Unlocked, but this couldn't be saved. Is this phone's storage full?": "Entsperrt, aber das konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?",
+ "Try again": "Erneut versuchen",
+ "Something saved couldn't be read": "Etwas Gespeichertes konnte nicht gelesen werden",
+ "What couldn't be read was not deleted.": "Was nicht gelesen werden konnte, wurde nicht gelöscht.",
+ "OK": "OK",
+ "App lock: what it saved was damaged, so the lock is off now. Set a PIN again.": "App-Sperre: Was sie gespeichert hatte, war beschädigt, deshalb ist die Sperre jetzt aus. Lege wieder eine PIN fest.",
+ "Settings: some are back to what they were at the start. Check them.": "Einstellungen: Einige sind wieder wie am Anfang. Prüfe sie.",
+ "Alarms, timers and cities: some may be missing or changed. Check them.": "Wecker, Timer und Städte: Einige können fehlen oder verändert sein. Prüfe sie.",
+ "Not everything could be deleted, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, daher bleibt die App-Sperre an. Versuche es noch einmal."
 }

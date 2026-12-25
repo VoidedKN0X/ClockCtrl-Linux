@@ -4,6 +4,8 @@ pub mod backup;
 pub mod challenge;
 pub mod guard;
 pub mod lock;
+pub mod lockstate;
+pub(crate) use crate::intact;
 pub mod model;
 pub mod paths;
 pub mod settings;

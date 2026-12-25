@@ -22,5 +22,16 @@
  "Theme": "Thema",
  "Time zone and automatic time, in the phone's settings": "Tijdzone en automatische tijd, in de instellingen van de telefoon",
  "Wake the phone for alarms": "De telefoon wekken voor wekkers",
- "Only the system may set the phone's wake-up clock. Switch on ClockCtrl's small wake helper once: run \"sudo systemctl enable --now clockctrl-wake@$USER.path\". It only reads the time of your next alarm and wakes the phone then; ClockCtrl itself keeps running as you.": "Alleen het systeem mag de wekklok van de telefoon instellen. Zet één keer de kleine wekhulp van ClockCtrl aan: voer \"sudo systemctl enable --now clockctrl-wake@$USER.path\" uit. Die leest alleen het tijdstip van je volgende wekker en wekt de telefoon dan; ClockCtrl zelf blijft als jij draaien."
+ "Only the system may set the phone's wake-up clock. Switch on ClockCtrl's small wake helper once: run \"sudo systemctl enable --now clockctrl-wake@$USER.path\". It only reads the time of your next alarm and wakes the phone then; ClockCtrl itself keeps running as you.": "Alleen het systeem mag de wekklok van de telefoon instellen. Zet één keer de kleine wekhulp van ClockCtrl aan: voer \"sudo systemctl enable --now clockctrl-wake@$USER.path\" uit. Die leest alleen het tijdstip van je volgende wekker en wekt de telefoon dan; ClockCtrl zelf blijft als jij draaien.",
+ "Waiting for the keyring": "Wachten op de sleutelbos",
+ "It isn't clear whether the app lock is on, because its file couldn't be read. This phone's keyring knows, and ClockCtrl goes on by itself as soon as it answers.": "Het is niet duidelijk of de app-vergrendeling aanstaat, omdat het bestand ervan niet gelezen kon worden. De sleutelbos van deze telefoon weet het, en ClockCtrl gaat vanzelf verder zodra die antwoordt.",
+ "Unlocked, but this couldn't be saved. Is this phone's storage full?": "Ontgrendeld, maar dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",
+ "Try again": "Opnieuw proberen",
+ "Something saved couldn't be read": "Iets dat was opgeslagen kon niet gelezen worden",
+ "What couldn't be read was not deleted.": "Wat niet gelezen kon worden, is niet verwijderd.",
+ "OK": "OK",
+ "App lock: what it saved was damaged, so the lock is off now. Set a PIN again.": "App-vergrendeling: wat ervan was opgeslagen, was beschadigd, dus de vergrendeling staat nu uit. Stel opnieuw een pincode in.",
+ "Settings: some are back to what they were at the start. Check them.": "Instellingen: sommige staan weer zoals in het begin. Kijk ze na.",
+ "Alarms, timers and cities: some may be missing or changed. Check them.": "Wekkers, timers en steden: er kunnen er ontbreken of veranderd zijn. Kijk ze na.",
+ "Not everything could be deleted, so the app lock stays on. Try again.": "Niet alles kon gewist worden, dus blijft de app-vergrendeling aan. Probeer opnieuw."
 }

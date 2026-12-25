@@ -3,10 +3,10 @@
 //! readable without the keyring or the app lock, so the file isn't encrypted; it is readable only
 //! by you (0600, in a 0700 folder).
 //!
-//! A file that is there but can't be read is never written over: it is renamed to
-//! clock.unreadable-<now>.json first, so its alarms can still be recovered by hand.
+//! A file that is there but can't be read is never written over: a copy of it is kept first (intact.rs),
+//! and what can still be read of it goes on.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Mutex;
 
 use crate::data::model::ClockData;
@@ -17,46 +17,35 @@ static DATA: Mutex<Option<ClockData>> = Mutex::new(None);
 /// Saves happen one after another.
 static WRITE: Mutex<()> = Mutex::new(());
 
-fn file() -> PathBuf {
+pub fn file() -> PathBuf {
     paths::files_dir().join("clock.json")
 }
 
-pub(crate) fn decode(bytes: &[u8]) -> Option<ClockData> {
-    serde_json::from_slice(bytes).ok()
+/// Reads [base]. A missing file is normal (first start) and gives empty data.
+fn read(base: &std::path::Path) -> ClockData {
+    let (d, state) = crate::intact::load_checked(base);
+    if state.suspect() { mend(d) } else { d }
 }
 
-/// Reads [base]. A missing file is normal (first start) and gives empty data; a broken one is set
-/// aside first.
-pub(crate) fn read_or_set_aside(base: &Path, now: i64) -> ClockData {
-    let bytes = match std::fs::read(base) {
-        Ok(b) => b,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return ClockData::default(),
-        Err(_) => {
-            set_aside(base, now);
-            return ClockData::default();
-        }
-    };
-    match decode(&bytes) {
-        Some(d) => d,
-        None => {
-            set_aside(base, now);
-            ClockData::default()
+/// Of a damaged file: an alarm or timer whose number was lost, or is there twice, gets a new one.
+fn mend(mut d: ClockData) -> ClockData {
+    let top = d.alarms.iter().map(|a| a.id).chain(d.timers.iter().map(|t| t.id)).max().unwrap_or(0);
+    d.next_id = d.next_id.max(top.saturating_add(1)).max(1);
+    let mut seen = std::collections::HashSet::new();
+    for id in d.alarms.iter_mut().map(|a| &mut a.id).chain(d.timers.iter_mut().map(|t| &mut t.id)) {
+        if *id < 1 || !seen.insert(*id) {
+            *id = d.next_id;
+            seen.insert(*id);
+            d.next_id += 1;
         }
     }
-}
-
-pub(crate) fn set_aside(base: &Path, now: i64) -> Option<PathBuf> {
-    if !base.exists() {
-        return None;
-    }
-    let target = base.with_file_name(format!("clock.unreadable-{now}.json"));
-    std::fs::rename(base, &target).ok().map(|_| target)
+    d
 }
 
 pub fn get() -> ClockData {
     let mut g = DATA.lock().unwrap_or_else(|e| e.into_inner());
     if g.is_none() {
-        *g = Some(read_or_set_aside(&file(), paths::now_ms()));
+        *g = Some(read(&file()));
     }
     g.clone().unwrap_or_default()
 }
@@ -64,7 +53,7 @@ pub fn get() -> ClockData {
 fn write(d: &ClockData) {
     let _w = WRITE.lock().unwrap_or_else(|e| e.into_inner());
     if let Ok(b) = serde_json::to_vec(d) {
-        let _ = paths::write_atomic(&file(), &b);
+        let _ = crate::intact::write(&file(), &b);
     }
 }
 
@@ -111,21 +100,36 @@ mod tests {
     use super::*;
 
     #[test]
-    fn broken_file_is_set_aside() {
+    fn a_broken_file_is_kept() {
         let dir = std::env::temp_dir().join(format!("clockctrl-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let base = dir.join("clock.json");
-        assert_eq!(read_or_set_aside(&base, 1), ClockData::default());
+        let copies = || std::fs::read_dir(&dir).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().starts_with("clock.json.unreadable-")).count();
+        assert_eq!(read(&base), ClockData::default());
+        assert_eq!(copies(), 0);
         std::fs::write(&base, b"{not json").unwrap();
-        assert_eq!(read_or_set_aside(&base, 5), ClockData::default());
-        assert!(!base.exists());
-        assert!(dir.join("clock.unreadable-5.json").exists());
+        assert_eq!(read(&base), ClockData::default());
+        assert_eq!(copies(), 1);
+        assert_eq!(std::fs::read(&base).unwrap(), b"{not json");
         std::fs::write(&base, br#"{"alarms":[{"id":3,"hour":6,"minute":15,"days":[1,2]}],"nextId":4,"unknown":1}"#).unwrap();
-        let d = read_or_set_aside(&base, 6);
+        let d = read(&base);
         assert_eq!(d.alarms[0].id, 3);
         assert_eq!(d.alarms[0].days, vec![1, 2]);
         assert!(d.alarms[0].vibrate);
         assert_eq!(d.snooze_minutes, 10);
+        assert_eq!(copies(), 1);
+        // One bad row or field costs only itself; numbers stay different from each other.
+        std::fs::write(&base, br#"{"alarms":[{"id":3,"hour":6,"minute":15},{"id":"x","hour":8,"minute":5},7],"timers":[{"id":3,"lengthMs":60000}],"nextId":"?","cities":["Europe/Brussels"]}"#).unwrap();
+        let d = read(&base);
+        assert_eq!(copies(), 2);
+        assert_eq!(d.cities, vec!["Europe/Brussels"]);
+        assert!(d.alarms.iter().any(|a| a.id == 3 && a.hour == 6 && a.minute == 15));
+        assert!(d.alarms.iter().any(|a| a.hour == 8 && a.minute == 5));
+        assert_eq!(d.timers[0].length_ms, 60000);
+        let ids: std::collections::HashSet<i32> = d.alarms.iter().map(|a| a.id).chain(d.timers.iter().map(|t| t.id)).collect();
+        assert_eq!(ids.len(), d.alarms.len() + d.timers.len());
+        assert!(ids.iter().all(|i| *i > 0 && *i < d.next_id));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

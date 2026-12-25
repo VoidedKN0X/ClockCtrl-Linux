@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! The ringing sound (RingService.kt's player): the alarm's sound file on a loop through
 //! GStreamer and PipeWire (as an Alarm stream), growing louder if asked. A file that won't play
-//! falls back to the default alarm sound, and that to a built-in beep, so an alarm is never
-//! silent.
+//! falls back to the default alarm sound, and that to a built-in beep. While the sound service is away
+//! it is tried again and again, so an alarm is heard as soon as that is possible.
 
 use std::cell::RefCell;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::mpsc::Receiver;
+use std::time::{Duration, Instant};
 
 use gst::prelude::*;
 use gtk::glib;
@@ -12,84 +16,155 @@ use gtk::glib;
 pub const DEFAULT_SOUND: &str = "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga";
 
 /// How long a sound file may take to start before the beep fills in.
-const WATCHDOG_MS: u64 = 2000;
+const FILE_WAIT: Duration = Duration::from_secs(2);
+/// How long nothing may be heard before [play]'s `silent` is called.
+const SILENCE_S: u32 = 3;
 
-struct Playing {
-    serial: u64,
-    pipeline: Option<gst::Element>,
-    _watch: Option<gst::bus::BusWatchGuard>,
-    beep: Option<gst::Element>,
-    timers: Vec<glib::SourceId>,
-    volume: f64,
-    started: bool,
+/// What is asked of the thread that plays, and what it says back. Everything that touches the phone's sound service
+/// is on that thread: a service that doesn't answer (just restarted, or stuck) holds a call for as long as it likes,
+/// and the ringing window, its buttons and the vibration may not wait for that.
+#[derive(Default)]
+struct Ear {
+    quit: AtomicBool,
+    heard: AtomicBool,
+}
+
+impl Ear {
+    fn quit(&self) -> bool {
+        self.quit.load(Ordering::SeqCst)
+    }
+    fn heard(&self, on: bool) {
+        self.heard.store(on, Ordering::SeqCst);
+    }
 }
 
 thread_local! {
-    static NOW: RefCell<Option<Playing>> = const { RefCell::new(None) };
-    static GEN: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    static NOW: RefCell<Option<Now>> = const { RefCell::new(None) };
 }
 
-fn sink() -> Option<gst::Element> {
-    if let Ok(s) = gst::ElementFactory::make("pulsesink").build() {
-        if let Ok(props) = "props,media.role=alarm".parse::<gst::Structure>() {
-            s.set_property("stream-properties", props);
-        }
-        return Some(s);
+/// What plays now: the usual way, and the other one when nothing was heard of the first.
+struct Now {
+    ears: Vec<Arc<Ear>>,
+    watch: glib::SourceId,
+}
+
+type Sink = fn() -> Option<gst::Element>;
+/// The ways to make sound. The second goes past the PulseAudio part of the phone's sound service, in case only that
+/// is stuck.
+const WAYS: [Sink; 2] = [pulse, past_pulse];
+
+/// How many threads are at it, those included that a sound service never let go of. (Only to tell their connections
+/// apart: a new one doesn't wait behind one that hangs.)
+static THREADS: AtomicU32 = AtomicU32::new(0);
+
+fn pulse() -> Option<gst::Element> {
+    let Ok(s) = gst::ElementFactory::make("pulsesink").build() else {
+        return gst::ElementFactory::make("autoaudiosink").build().ok();
+    };
+    if let Ok(props) = "props,media.role=alarm".parse::<gst::Structure>() {
+        s.set_property("stream-properties", props);
     }
-    gst::ElementFactory::make("autoaudiosink").build().ok()
+    let n = THREADS.load(Ordering::SeqCst);
+    if n > 1 {
+        s.set_property("client-name", format!("ClockCtrl {n}"));
+    }
+    Some(s)
 }
 
-fn is_current(serial: u64) -> bool {
-    NOW.with(|n| n.borrow().as_ref().is_some_and(|p| p.serial == serial))
+fn past_pulse() -> Option<gst::Element> {
+    ["pipewiresink", "alsasink"].iter().find_map(|n| gst::ElementFactory::make(n).build().ok())
 }
 
-fn with_now(serial: u64, f: impl FnOnce(&mut Playing)) {
-    NOW.with(|n| {
-        if let Some(p) = n.borrow_mut().as_mut().filter(|p| p.serial == serial) {
-            f(p);
-        }
-    });
-}
-
-/// Plays [ringtone] (None: the default alarm sound, "": silent) until [stop].
-pub fn play(ringtone: Option<&str>, gradual_seconds: i32) {
+/// Plays [ringtone] (None: the default alarm sound, "": silent) until [stop], after [ready] said so (it isn't waited
+/// for long). Returns at once. When there's no sound for a few seconds, the other way is tried next to it, and
+/// [silent] is called, once.
+pub fn play(ringtone: Option<&str>, gradual_seconds: i32, ready: Option<Receiver<()>>, silent: impl FnOnce() + 'static) {
     stop();
     if ringtone == Some("") {
         return;
     }
-    let serial = GEN.with(|g| {
-        g.set(g.get() + 1);
-        g.get()
-    });
-    NOW.with(|n| n.replace(Some(Playing { serial, pipeline: None, _watch: None, beep: None, timers: vec![], volume: 1.0, started: false })));
-    let mut candidates: Vec<String> = vec![];
-    if let Some(r) = ringtone.filter(|r| std::path::Path::new(r).is_file()) {
-        candidates.push(r.to_string());
-    }
-    candidates.push(DEFAULT_SOUND.to_string());
-    let w = glib::timeout_add_local_once(std::time::Duration::from_millis(WATCHDOG_MS), move || {
-        let waiting = NOW.with(|n| n.borrow().as_ref().is_some_and(|p| p.serial == serial && !p.started));
-        if waiting {
-            start_beep(serial);
-        }
-    });
-    with_now(serial, |p| p.timers.push(w));
-    try_next(serial, candidates, 0, gradual_seconds);
+    let mut files: Vec<String> = ringtone.filter(|r| std::path::Path::new(r).is_file()).map(|r| r.to_string()).into_iter().collect();
+    files.push(DEFAULT_SOUND.to_string());
+    play_with(files, gradual_seconds, ready, silent, WAYS);
 }
 
-fn try_next(serial: u64, candidates: Vec<String>, index: usize, gradual: i32) {
-    if !is_current(serial) {
-        return;
+fn play_with(files: Vec<String>, gradual: i32, ready: Option<Receiver<()>>, silent: impl FnOnce() + 'static, ways: [Sink; 2]) {
+    let first = thread(files.clone(), gradual, ready, ways[0]);
+    let mut silent = Some(silent);
+    let mut quiet_s = 0;
+    let watch = glib::timeout_add_seconds_local(1, move || {
+        NOW.with(|n| {
+            let mut n = n.borrow_mut();
+            let Some(now) = n.as_mut() else { return };
+            let heard: Vec<bool> = now.ears.iter().map(|e| e.heard.load(Ordering::SeqCst)).collect();
+            // One is enough: the other way ends when the usual one is there after all.
+            if heard == [true, true] {
+                now.ears.pop().inspect(|e| e.quit.store(true, Ordering::SeqCst));
+            }
+            quiet_s = if heard.contains(&true) { 0 } else { quiet_s + 1 };
+            if quiet_s >= SILENCE_S && now.ears.len() == 1 {
+                now.ears.push(thread(files.clone(), gradual, None, ways[1]));
+            }
+        });
+        if quiet_s >= SILENCE_S
+            && let Some(f) = silent.take()
+        {
+            f();
+        }
+        glib::ControlFlow::Continue
+    });
+    NOW.with(|n| n.replace(Some(Now { ears: vec![first], watch })));
+}
+
+fn thread(files: Vec<String>, gradual: i32, ready: Option<Receiver<()>>, sink: Sink) -> Arc<Ear> {
+    let ear = Arc::new(Ear::default());
+    let e = ear.clone();
+    let _ = std::thread::Builder::new().name("ring".into()).spawn(move || {
+        THREADS.fetch_add(1, Ordering::SeqCst);
+        if let Some(r) = ready {
+            let _ = r.recv_timeout(Duration::from_secs(1));
+        }
+        ring(&e, &files, gradual, &sink);
+        THREADS.fetch_sub(1, Ordering::SeqCst);
+    });
+    ear
+}
+
+/// Until it's told to quit: the first of [files] that plays, else the beep. When the sound service is away
+/// everything fails, so it goes round again until there's sound.
+fn ring(ear: &Ear, files: &[String], gradual: i32, sink: &dyn Fn() -> Option<gst::Element>) {
+    while !ear.quit() {
+        for f in files {
+            ring_file(ear, f, gradual, sink);
+            ear.heard(false);
+            if ear.quit() {
+                return;
+            }
+        }
+        if let Some(mut b) = Beep::start(ear, sink) {
+            while !ear.quit() && b.goes_on(ear) {}
+            ear.heard(false);
+        }
+        let wait = Instant::now();
+        while !ear.quit() && wait.elapsed() < Duration::from_secs(1) {
+            std::thread::sleep(Duration::from_millis(50));
+        }
     }
-    let Some(path) = candidates.get(index).cloned() else {
-        start_beep(serial);
-        return;
-    };
-    let Ok(pb) = gst::ElementFactory::make("playbin").build() else {
-        start_beep(serial);
-        return;
-    };
-    let uri = glib::filename_to_uri(&path, None).map(|u| u.to_string()).unwrap_or_default();
+}
+
+/// Starts [e], unless it's told to quit while the sound service is being reached.
+fn start(ear: &Ear, e: &gst::Element) -> bool {
+    let ok = e.set_state(gst::State::Paused).is_ok() && !ear.quit() && e.set_state(gst::State::Playing).is_ok();
+    if !ok {
+        let _ = e.set_state(gst::State::Null);
+    }
+    ok
+}
+
+/// One sound file on a loop, from quiet to full over [gradual] seconds. Back when it's told to quit or it breaks.
+fn ring_file(ear: &Ear, path: &str, gradual: i32, sink: &dyn Fn() -> Option<gst::Element>) {
+    let Ok(pb) = gst::ElementFactory::make("playbin").build() else { return };
+    let uri = glib::filename_to_uri(path, None).map(|u| u.to_string()).unwrap_or_default();
     pb.set_property("uri", &uri);
     if let Some(s) = sink() {
         pb.set_property("audio-sink", &s);
@@ -98,121 +173,101 @@ fn try_next(serial: u64, candidates: Vec<String>, index: usize, gradual: i32) {
     if let Ok(fake) = gst::ElementFactory::make("fakesink").build() {
         pb.set_property("video-sink", &fake);
     }
-    let start_volume = if gradual > 0 { 0.05 } else { 1.0 };
-    pb.set_property("volume", start_volume);
+    pb.set_property("volume", if gradual > 0 { 0.05 } else { 1.0f64 });
     let Some(bus) = pb.bus() else { return };
-    let pb2 = pb.clone();
-    let cands = candidates.clone();
-    let watch = bus.add_watch_local(move |_, msg| {
+    if !start(ear, &pb) {
+        return;
+    }
+    let asked = Instant::now();
+    let mut since: Option<Instant> = None;
+    let mut full = gradual <= 0;
+    let mut beep: Option<Beep> = None;
+    let mut beeped = false;
+    while !ear.quit() {
         use gst::MessageView;
-        match msg.view() {
-            MessageView::Eos(_) => {
+        let msg = bus.timed_pop_filtered(gst::ClockTime::from_mseconds(50), &[gst::MessageType::Eos, gst::MessageType::Error, gst::MessageType::StateChanged]);
+        match msg.as_ref().map(|m| m.view()) {
+            Some(MessageView::Eos(_)) => {
                 // On a loop.
-                let _ = pb2.seek_simple(gst::SeekFlags::FLUSH, gst::ClockTime::ZERO);
+                let _ = pb.seek_simple(gst::SeekFlags::FLUSH, gst::ClockTime::ZERO);
             }
-            MessageView::Error(_) => {
-                let was_started = NOW.with(|n| n.borrow().as_ref().is_some_and(|p| p.serial == serial && p.started));
-                let _ = pb2.set_state(gst::State::Null);
-                with_now(serial, |p| {
-                    p.pipeline = None;
-                    p.started = false;
-                });
-                if was_started {
-                    // The sound broke while ringing: the beep takes over.
-                    start_beep(serial);
-                } else {
-                    let c = cands.clone();
-                    glib::idle_add_local_once(move || try_next(serial, c, index + 1, gradual));
-                }
-                return glib::ControlFlow::Break;
-            }
-            MessageView::StateChanged(s) if s.src().is_some_and(|x| x == &pb2) && s.current() == gst::State::Playing => {
-                let first = NOW.with(|n| n.borrow_mut().as_mut().filter(|p| p.serial == serial).map(|p| !std::mem::replace(&mut p.started, true)).unwrap_or(false));
-                if first {
-                    stop_beep(serial);
-                    if gradual > 0 {
-                        ramp(serial, gradual);
-                    }
-                }
+            Some(MessageView::Error(_)) => break,
+            Some(MessageView::StateChanged(s)) if since.is_none() && s.src().is_some_and(|x| x == &pb) && s.current() == gst::State::Playing => {
+                beep = None;
+                since = Some(Instant::now());
+                ear.heard(true);
             }
             _ => {}
         }
-        glib::ControlFlow::Continue
-    });
-    with_now(serial, |p| {
-        p.volume = start_volume;
-        p.pipeline = Some(pb.clone());
-        p._watch = watch.ok();
-    });
-    if pb.set_state(gst::State::Playing).is_err() {
-        let _ = pb.set_state(gst::State::Null);
-        with_now(serial, |p| p.pipeline = None);
-        glib::idle_add_local_once(move || try_next(serial, candidates, index + 1, gradual));
-    }
-}
-
-/// From quiet to full over [seconds].
-fn ramp(serial: u64, seconds: i32) {
-    let step = 1.0 / seconds.max(1) as f64;
-    let id = glib::timeout_add_local(std::time::Duration::from_secs(1), move || {
-        let mut more = false;
-        with_now(serial, |p| {
-            p.volume = (p.volume + step).min(1.0);
-            if let Some(pb) = &p.pipeline {
-                pb.set_property("volume", p.volume);
+        if let Some(t) = since.filter(|_| !full) {
+            let v = (0.05 + t.elapsed().as_secs_f64() / gradual as f64).min(1.0);
+            pb.set_property("volume", v);
+            full = v >= 1.0;
+        }
+        if since.is_none() {
+            // It takes its time: the beep until it's there.
+            if !beeped && asked.elapsed() > FILE_WAIT {
+                beeped = true;
+                beep = Beep::start(ear, sink);
             }
-            more = p.volume < 1.0;
-        });
-        if more { glib::ControlFlow::Continue } else { glib::ControlFlow::Break }
-    });
-    with_now(serial, |p| p.timers.push(id));
+            if beep.as_mut().is_some_and(|b| !b.goes_on(ear)) {
+                break;
+            }
+        }
+    }
+    let _ = pb.set_state(gst::State::Null);
 }
 
 /// The built-in beep: 800 ms of tone every 1.5 s.
-fn start_beep(serial: u64) {
-    if !is_current(serial) || NOW.with(|n| n.borrow().as_ref().is_some_and(|p| p.beep.is_some())) {
-        return;
-    }
-    let Ok(src) = gst::ElementFactory::make("audiotestsrc").property_from_str("wave", "sine").property("freq", 880.0f64).property("volume", 0.0f64).build() else { return };
-    let Ok(conv) = gst::ElementFactory::make("audioconvert").build() else { return };
-    let Some(out) = sink() else { return };
-    let pipe = gst::Pipeline::new();
-    if pipe.add_many([&src, &conv, &out]).is_err() || gst::Element::link_many([&src, &conv, &out]).is_err() {
-        return;
-    }
-    let _ = pipe.set_state(gst::State::Playing);
-    let mut tick = 0u32;
-    let src2 = src.clone();
-    let id = glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
-        // 8 ticks on, 7 off.
-        src2.set_property("volume", if tick % 15 < 8 { 0.7f64 } else { 0.0f64 });
-        tick += 1;
-        glib::ControlFlow::Continue
-    });
-    with_now(serial, |p| {
-        p.beep = Some(pipe.upcast());
-        p.timers.push(id);
-    });
+struct Beep {
+    pipe: gst::Element,
+    tone: gst::Element,
+    bus: gst::Bus,
+    since: Instant,
 }
 
-fn stop_beep(serial: u64) {
-    with_now(serial, |p| {
-        if let Some(b) = p.beep.take() {
-            let _ = b.set_state(gst::State::Null);
+impl Beep {
+    fn start(ear: &Ear, sink: &dyn Fn() -> Option<gst::Element>) -> Option<Beep> {
+        let tone = gst::ElementFactory::make("audiotestsrc").property_from_str("wave", "sine").property("freq", 880.0f64).property("volume", 0.0f64).build().ok()?;
+        let conv = gst::ElementFactory::make("audioconvert").build().ok()?;
+        let out = sink()?;
+        let pipe = gst::Pipeline::new();
+        pipe.add_many([&tone, &conv, &out]).ok()?;
+        gst::Element::link_many([&tone, &conv, &out]).ok()?;
+        let bus = pipe.bus()?;
+        let pipe: gst::Element = pipe.upcast();
+        start(ear, &pipe).then(|| Beep { pipe, tone, bus, since: Instant::now() })
+    }
+
+    /// The next 50 ms of it; false when it broke.
+    fn goes_on(&mut self, ear: &Ear) -> bool {
+        use gst::MessageView;
+        if let Some(m) = self.bus.timed_pop_filtered(gst::ClockTime::from_mseconds(50), &[gst::MessageType::Error, gst::MessageType::StateChanged]) {
+            match m.view() {
+                MessageView::Error(_) => return false,
+                MessageView::StateChanged(s) if s.src().is_some_and(|x| x == &self.pipe) && s.current() == gst::State::Playing => ear.heard(true),
+                _ => {}
+            }
         }
-    });
+        self.tone.set_property("volume", if self.since.elapsed().as_millis() % 1500 < 800 { 0.7f64 } else { 0.0 });
+        true
+    }
 }
 
+impl Drop for Beep {
+    fn drop(&mut self) {
+        let _ = self.pipe.set_state(gst::State::Null);
+    }
+}
+
+/// Doesn't wait: the sound is gone within a tenth of a second. A thread that hangs is left alone, and ends when the
+/// sound service lets go of it.
 pub fn stop() {
-    let Some(p) = NOW.with(|n| n.borrow_mut().take()) else { return };
-    for t in p.timers {
-        remove_source(t);
-    }
-    if let Some(pb) = p.pipeline {
-        let _ = pb.set_state(gst::State::Null);
-    }
-    if let Some(b) = p.beep {
-        let _ = b.set_state(gst::State::Null);
+    if let Some(now) = NOW.with(|n| n.borrow_mut().take()) {
+        now.watch.remove();
+        for e in now.ears {
+            e.quit.store(true, Ordering::SeqCst);
+        }
     }
 }
 
@@ -245,5 +300,115 @@ pub fn pretty(stem: &str) -> String {
 pub fn remove_source(id: glib::SourceId) {
     if let Some(s) = glib::MainContext::default().find_source_by_id(&id) {
         s.destroy();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// Rings without a file, with the [n]th sink from [make]; true when it was heard within 8 s. Ends by quitting.
+    fn heard(make: impl Fn(u32) -> Option<gst::Element> + Send + 'static) -> bool {
+        let ear = Arc::new(Ear::default());
+        let (e, n) = (ear.clone(), AtomicU32::new(0));
+        let t = std::thread::spawn(move || ring(&e, &[], 0, &|| make(n.fetch_add(1, Ordering::SeqCst))));
+        let asked = Instant::now();
+        while !ear.heard.load(Ordering::SeqCst) && asked.elapsed() < Duration::from_secs(8) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let was = ear.heard.load(Ordering::SeqCst);
+        ear.quit.store(true, Ordering::SeqCst);
+        t.join().unwrap();
+        was
+    }
+
+    #[test]
+    fn sound_that_comes_back_is_heard() {
+        gst::init().unwrap();
+        if gst::ElementFactory::find("audiotestsrc").is_none() || gst::ElementFactory::find("fakesink").is_none() {
+            eprintln!("not run: GStreamer's test elements are missing");
+            return;
+        }
+        let works = || gst::ElementFactory::make("fakesink").property("sync", true).build().ok();
+        let refuses = || gst::ElementFactory::make("fakesink").property_from_str("state-error", "null-to-ready").build().ok();
+        assert!(heard(move |_| works()));
+        assert!(heard(move |n| if n < 3 { refuses() } else { works() }), "the service is back after three tries");
+        // Told to stop while the service still held it: it never starts.
+        let ear = Arc::new(Ear::default());
+        let e = ear.clone();
+        let t = std::thread::spawn(move || {
+            ring(&e, &[], 0, &|| {
+                std::thread::sleep(Duration::from_millis(400));
+                gst::ElementFactory::make("fakesink").property("sync", true).build().ok()
+            })
+        });
+        std::thread::sleep(Duration::from_millis(100));
+        ear.quit.store(true, Ordering::SeqCst);
+        t.join().unwrap();
+        assert!(!ear.heard.load(Ordering::SeqCst));
+    }
+
+    static LET_GO: AtomicBool = AtomicBool::new(false);
+    static TOLD: AtomicU32 = AtomicU32::new(0);
+
+    fn hangs() -> Option<gst::Element> {
+        while !LET_GO.load(Ordering::SeqCst) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        None
+    }
+    fn works() -> Option<gst::Element> {
+        gst::ElementFactory::make("fakesink").property("sync", true).build().ok()
+    }
+
+    /// Runs the main loop for [s] seconds, or until [until].
+    fn run_for(s: f64, until: impl Fn() -> bool) -> bool {
+        let t = Instant::now();
+        while t.elapsed().as_secs_f64() < s {
+            glib::MainContext::default().iteration(false);
+            if until() {
+                return true;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        false
+    }
+    fn ears() -> Vec<bool> {
+        NOW.with(|n| n.borrow().as_ref().map(|n| n.ears.iter().map(|e| e.heard.load(Ordering::SeqCst)).collect()).unwrap_or_default())
+    }
+
+    #[test]
+    fn a_sound_service_that_never_answers_holds_nothing_up() {
+        gst::init().unwrap();
+        if gst::ElementFactory::find("audiotestsrc").is_none() || gst::ElementFactory::find("fakesink").is_none() {
+            return;
+        }
+        let main = glib::MainContext::default();
+        let _main = main.acquire().unwrap();
+        let told = || {
+            TOLD.fetch_add(1, Ordering::SeqCst);
+        };
+        let quick = |f: &dyn Fn()| {
+            let t = Instant::now();
+            f();
+            assert!(t.elapsed() < Duration::from_millis(100), "it waited {:?}", t.elapsed());
+        };
+        // Both ways hang: starting and stopping return at once, and it's said once that nothing is heard.
+        quick(&|| play_with(vec![], 0, None, told, [hangs, hangs]));
+        run_for(6.0, || false);
+        assert_eq!((ears(), TOLD.load(Ordering::SeqCst)), (vec![false, false], 1));
+        quick(&stop);
+        // The next alarm, while those still hang: the first way hangs again, the other one is heard.
+        quick(&|| play_with(vec![], 0, None, told, [hangs, works]));
+        assert!(run_for(8.0, || ears() == [false, true]));
+        assert_eq!(TOLD.load(Ordering::SeqCst), 2);
+        quick(&stop);
+        // And one after that with a service that works again: only the usual way, and nothing is said.
+        quick(&|| play_with(vec![], 0, None, told, [works, works]));
+        run_for(4.5, || false);
+        assert_eq!((ears(), TOLD.load(Ordering::SeqCst)), (vec![true], 2));
+        quick(&stop);
+        assert!(ears().is_empty());
+        LET_GO.store(true, Ordering::SeqCst);
+        assert!(run_for(5.0, || THREADS.load(Ordering::SeqCst) == 0), "every thread ends once it is let go");
     }
 }

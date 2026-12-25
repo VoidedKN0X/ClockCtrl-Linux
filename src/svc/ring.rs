@@ -83,14 +83,19 @@ fn ring(r: Ringing, ringtone: Option<&str>, vibrate: bool, gradual: i32) {
     }
     notify::ringing(&r);
     let d = store::get();
-    if ringtone != Some("") {
-        system::raise_volume(d.alarm_volume);
-    }
-    sound::play(ringtone, gradual);
-    if vibrate {
-        system::start_vibration();
-    }
     let ring_s = d.ring_minutes.clamp(1, 60) as u32 * 60;
+    // The window with its buttons and the vibration first: they don't depend on the sound.
+    crate::ui::ringing::present();
+    if vibrate {
+        system::start_vibration(ring_s as i32);
+    }
+    let ready = if ringtone != Some("") { system::raise_volume(d.alarm_volume) } else { None };
+    sound::play(ringtone, gradual, ready, move || {
+        // No sound (the phone's sound service doesn't answer): it vibrates, also when that is off.
+        if !vibrate {
+            system::start_vibration(ring_s as i32);
+        }
+    });
     let started = r.started_at;
     let id = glib::timeout_add_seconds_local_once(ring_s, move || {
         LIMIT.with(|l| l.replace(None));
@@ -104,7 +109,6 @@ fn ring(r: Ringing, ringtone: Option<&str>, vibrate: bool, gradual: i32) {
     if let Some(old) = LIMIT.with(|l| l.replace(Some(id))) {
         sound::remove_source(old);
     }
-    crate::ui::ringing::present();
     events::emit(Event::Ringing);
 }
 

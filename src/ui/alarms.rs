@@ -239,7 +239,7 @@ pub fn sound_sheet(parent: &impl IsA<gtk::Widget>, current: Option<String>, on: 
                 c.set_visible(*o == v);
             }
             if preview_ok() {
-                sound::play(v.as_deref(), 0);
+                sound::play(v.as_deref(), 0, None, || {});
                 glib::timeout_add_seconds_local_once(4, || {
                     if crate::svc::ring::current().is_none() {
                         sound::stop();

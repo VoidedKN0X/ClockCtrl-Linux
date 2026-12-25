@@ -10,6 +10,7 @@ mod app;
 mod data;
 mod events;
 mod i18n;
+mod intact;
 mod rt;
 mod svc;
 mod theme;
@@ -95,17 +96,13 @@ fn quit_on_term() {
 fn main() -> glib::ExitCode {
     data::guard::harden_process();
     let _ = rt::rt();
+    // How the lock's file is, before anything is written.
+    data::lock::init();
     // The app lock's state in the keyring and in the app's files are brought in line, off the start
     // path (it asks the keyring). A lock that was taken off by deleting a file comes back on.
     std::thread::spawn(|| {
-        if data::lock::reconcile() {
-            gtk::glib::MainContext::default().invoke(|| {
-                match ui::window::Window::current() {
-                    Some(w) => w.show_lock(),
-                    None => data::lock::lock(),
-                }
-            });
-        }
+        let turned_on = data::lock::reconcile();
+        gtk::glib::MainContext::default().invoke(move || ui::lock::settled(turned_on));
     });
     let _ = gst::init();
     gio::resources_register_include!("clockctrl.gresource").expect("bundled resources");
@@ -141,7 +138,10 @@ fn main() -> glib::ExitCode {
             glib::timeout_add_seconds_local_once(secs, move || a.quit());
         }
     });
-    app.connect_shutdown(|_| svc::notify::withdraw_all());
+    app.connect_shutdown(|_| {
+        svc::notify::withdraw_all();
+        svc::system::restore_volume_now();
+    });
     app.connect_command_line(command_line);
     let args: Vec<String> = std::env::args().collect();
     quit_on_term();
