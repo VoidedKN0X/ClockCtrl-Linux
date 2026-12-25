@@ -123,8 +123,11 @@ fn pad(title: &str, on_submit: Rc<dyn Fn(String)>, fingerprint: Option<Rc<dyn Fn
         b.connect_clicked(move |_| {
             if d2 == "⌫" {
                 p2.pin.borrow_mut().pop();
-            } else if p2.pin.borrow().len() < PIN_MAX {
-                p2.pin.borrow_mut().push_str(&d2);
+            } else {
+                crate::app::feedback(crate::haptic::TOUCH);
+                if p2.pin.borrow().len() < PIN_MAX {
+                    p2.pin.borrow_mut().push_str(&d2);
+                }
             }
             p2.set_message("", false);
             p2.show_pin();
@@ -307,6 +310,7 @@ pub fn lock_screen(win: &Window) {
                     r => {
                         p2.clear();
                         p2.set_enabled(true);
+                        crate::app::feedback(crate::haptic::FIRM);
                         p2.set_message(refused(r), true);
                         if lock::lockout_remaining() > 0 {
                             lockout_ticker(&p2);
@@ -449,6 +453,7 @@ fn flow_page(win: &Window, title: &str, intro: String, verify_current: bool, ver
                                 p2.set_message(&intro, false);
                             }
                         } else {
+                            crate::app::feedback(crate::haptic::FIRM);
                             p2.set_message(refused(r), true);
                             if lock::lockout_remaining() > 0 {
                                 lockout_ticker(&p2);
@@ -459,6 +464,7 @@ fn flow_page(win: &Window, title: &str, intro: String, verify_current: bool, ver
                 1 => {
                     p.clear();
                     if lock::too_easy(&pin) {
+                        crate::app::feedback(crate::haptic::FIRM);
                         p.set_message(t("Too easy to guess. Try a less obvious PIN."), true);
                         return;
                     }
@@ -471,6 +477,7 @@ fn flow_page(win: &Window, title: &str, intro: String, verify_current: bool, ver
                     if pin != *first.borrow() {
                         first.borrow_mut().clear();
                         step.set(1);
+                        crate::app::feedback(crate::haptic::FIRM);
                         p.set_message(t("The PINs didn't match. Start again."), true);
                         return;
                     }

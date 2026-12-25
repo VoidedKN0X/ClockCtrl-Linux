@@ -5,7 +5,7 @@
 
 use std::cell::RefCell;
 use std::os::fd::OwnedFd;
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -78,29 +78,60 @@ fn volume(what: Volume) {
     let tx = VOLUME.get_or_init(|| {
         let (tx, rx) = channel();
         let _ = std::thread::Builder::new().name("volume".into()).spawn(move || {
-            // The speaker volume and mute from before the ring, and what ClockCtrl set.
-            let mut saved: Option<(String, bool, String)> = None;
-            while let Ok(v) = rx.recv() {
-                let done = match v {
-                    Volume::Raise(percent, done) => {
-                        if saved.is_none() {
-                            saved = raise(percent);
-                        }
-                        done
-                    }
-                    Volume::Restore(done) => {
-                        if let Some(s) = saved.take() {
-                            restore(s);
-                        }
-                        done
-                    }
-                };
-                let _ = done.send(());
-            }
+            keep_volume(&rx, &wpctl, Duration::from_secs(5));
         });
         Mutex::new(tx)
     });
     let _ = tx.lock().unwrap_or_else(|e| e.into_inner()).send(what);
+}
+
+type Wpctl<'a> = &'a dyn Fn(&[&str]) -> Option<String>;
+
+/// Does what's asked. When the old volume can't be put back because nothing answers, it's tried again every [pause],
+/// for a few minutes.
+fn keep_volume(rx: &Receiver<Volume>, wpctl: Wpctl, pause: Duration) {
+    // The speaker volume and mute from before the ring, and what ClockCtrl set.
+    let mut saved: Option<(String, bool, String)> = None;
+    let mut tries = 0;
+    let back = |saved: &mut Option<(String, bool, String)>| {
+        if saved.as_ref().is_some_and(|s| restore(wpctl, s)) {
+            *saved = None;
+        }
+    };
+    loop {
+        let what = if tries > 0 { rx.recv_timeout(pause) } else { rx.recv().map_err(|_| RecvTimeoutError::Disconnected) };
+        match what {
+            Ok(Volume::Raise(percent, done)) => {
+                if tries > 0 {
+                    back(&mut saved);
+                    tries = 0;
+                    // Still not put back: what was there before the first ring stays the one to go back to.
+                    if let Some(s) = saved.as_mut()
+                        && let Some((_, _, now)) = raise(wpctl, percent)
+                    {
+                        s.2 = now;
+                    }
+                }
+                if saved.is_none() {
+                    saved = raise(wpctl, percent);
+                }
+                let _ = done.send(());
+            }
+            Ok(Volume::Restore(done)) => {
+                back(&mut saved);
+                tries = if saved.is_some() { 60 } else { 0 };
+                let _ = done.send(());
+            }
+            Err(RecvTimeoutError::Timeout) => {
+                back(&mut saved);
+                tries = if saved.is_some() { tries - 1 } else { 0 };
+                if tries == 0 {
+                    saved = None;
+                }
+            }
+            Err(RecvTimeoutError::Disconnected) => return,
+        }
+    }
 }
 
 /// wpctl's answer; none after 2 s.
@@ -130,27 +161,28 @@ fn answer(c: &mut std::process::Command, limit: Duration) -> Option<String> {
 }
 
 /// "Volume: 0.40 [MUTED]" → ("0.40", true)
-fn current_volume() -> Option<(String, bool)> {
+fn current_volume(wpctl: Wpctl) -> Option<(String, bool)> {
     let s = wpctl(&["get-volume", "@DEFAULT_AUDIO_SINK@"])?;
     let v = s.split_whitespace().nth(1)?.to_string();
     Some((v, s.contains("[MUTED]")))
 }
 
-fn raise(percent: i32) -> Option<(String, bool, String)> {
-    let (old, muted) = current_volume()?;
+fn raise(wpctl: Wpctl, percent: i32) -> Option<(String, bool, String)> {
+    let (old, muted) = current_volume(wpctl)?;
     let target = format!("{:.2}", percent.clamp(1, 100) as f64 / 100.0);
     let _ = wpctl(&["set-mute", "@DEFAULT_AUDIO_SINK@", "0"]);
     let _ = wpctl(&["set-volume", "@DEFAULT_AUDIO_SINK@", &target]);
-    let now = current_volume().map(|(v, _)| v).unwrap_or(target);
+    let now = current_volume(wpctl).map(|(v, _)| v).unwrap_or(target);
     Some((old, muted, now))
 }
 
-fn restore((old, muted, set): (String, bool, String)) {
-    if current_volume().is_some_and(|(v, _)| v == set) {
-        let _ = wpctl(&["set-volume", "@DEFAULT_AUDIO_SINK@", &old]);
-        if muted {
-            let _ = wpctl(&["set-mute", "@DEFAULT_AUDIO_SINK@", "1"]);
-        }
+/// False when nothing answered: the volume may still be the one ClockCtrl set.
+fn restore(wpctl: Wpctl, (old, muted, set): &(String, bool, String)) -> bool {
+    match current_volume(wpctl) {
+        None => false,
+        // (Muted before: that first, so that a volume that isn't put back can be told from a changed one.)
+        Some((v, _)) if v == *set => (!muted || wpctl(&["set-mute", "@DEFAULT_AUDIO_SINK@", "1"]).is_some()) && wpctl(&["set-volume", "@DEFAULT_AUDIO_SINK@", old]).is_some(),
+        Some(_) => true,
     }
 }
 
@@ -179,6 +211,58 @@ pub fn restore_volume_now() {
         volume(Volume::Restore(tx));
         let _ = rx.recv_timeout(Duration::from_secs(3));
     }
+}
+
+#[cfg(test)]
+#[test]
+fn the_old_volume_comes_back_later() {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    // A speaker at 0.40, muted, behind a service that can stop answering.
+    let (speaker, silent) = (Arc::new(Mutex::new(("0.40".to_string(), true))), Arc::new(AtomicBool::new(false)));
+    let (s, off) = (speaker.clone(), silent.clone());
+    let (tx, rx) = channel();
+    std::thread::spawn(move || {
+        let fake = |a: &[&str]| {
+            if off.load(Ordering::SeqCst) {
+                return None;
+            }
+            let mut s = s.lock().unwrap();
+            match a[0] {
+                "set-volume" => s.0 = a[2].to_string(),
+                "set-mute" => s.1 = a[2] == "1",
+                _ => {}
+            }
+            Some(format!("Volume: {}{}\n", s.0, if s.1 { " [MUTED]" } else { "" }))
+        };
+        keep_volume(&rx, &fake, Duration::from_millis(20));
+    });
+    let ask = |f: fn(Sender<()>) -> Volume| {
+        let (d, done) = channel();
+        tx.send(f(d)).unwrap();
+        done.recv().unwrap();
+    };
+    let is = |v: &str, m: bool| *speaker.lock().unwrap() == (v.to_string(), m);
+    let raise: fn(Sender<()>) -> Volume = |d| Volume::Raise(80, d);
+    ask(raise);
+    assert!(is("0.80", false));
+    silent.store(true, Ordering::SeqCst);
+    ask(Volume::Restore);
+    assert!(is("0.80", false));
+    // The next alarm rings meanwhile: 0.80 isn't taken for the volume from before.
+    ask(raise);
+    ask(Volume::Restore);
+    silent.store(false, Ordering::SeqCst);
+    let t = Instant::now();
+    while !is("0.40", true) && t.elapsed() < Duration::from_secs(5) {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(is("0.40", true));
+    // Changed by hand while it rings: that stays.
+    ask(raise);
+    speaker.lock().unwrap().0 = "0.55".into();
+    ask(Volume::Restore);
+    assert!(is("0.55", false));
 }
 
 #[cfg(test)]

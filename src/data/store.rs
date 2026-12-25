@@ -27,13 +27,15 @@ fn read(base: &std::path::Path) -> ClockData {
     if state.suspect() { mend(d) } else { d }
 }
 
-/// Of a damaged file: an alarm or timer whose number was lost, or is there twice, gets a new one.
+/// Of a damaged file: an alarm or timer whose number was lost, or is there twice, gets a new one. So does one with a
+/// number no phone ever gets to, as damage leaves it: counting on from there would come to an end.
 fn mend(mut d: ClockData) -> ClockData {
-    let top = d.alarms.iter().map(|a| a.id).chain(d.timers.iter().map(|t| t.id)).max().unwrap_or(0);
-    d.next_id = d.next_id.max(top.saturating_add(1)).max(1);
+    const TOP: i32 = 1_000_000_000;
+    let top = d.alarms.iter().map(|a| a.id).chain(d.timers.iter().map(|t| t.id)).filter(|i| *i <= TOP).max().unwrap_or(0);
+    d.next_id = if d.next_id > TOP { top + 1 } else { d.next_id.max(top + 1) }.max(1);
     let mut seen = std::collections::HashSet::new();
     for id in d.alarms.iter_mut().map(|a| &mut a.id).chain(d.timers.iter_mut().map(|t| &mut t.id)) {
-        if *id < 1 || !seen.insert(*id) {
+        if *id < 1 || *id > TOP || !seen.insert(*id) {
             *id = d.next_id;
             seen.insert(*id);
             d.next_id += 1;
@@ -130,6 +132,12 @@ mod tests {
         let ids: std::collections::HashSet<i32> = d.alarms.iter().map(|a| a.id).chain(d.timers.iter().map(|t| t.id)).collect();
         assert_eq!(ids.len(), d.alarms.len() + d.timers.len());
         assert!(ids.iter().all(|i| *i > 0 && *i < d.next_id));
+        // The highest number there is: no counting on from there.
+        std::fs::write(&base, br#"{"alarms":[{"id":2147483647,"hour":6},{"id":"x","hour":8},{"id":5,"hour":9}],"nextId":2147483647}"#).unwrap();
+        let d = read(&base);
+        let mut ids: Vec<i32> = d.alarms.iter().map(|a| a.id).collect();
+        ids.sort();
+        assert_eq!((ids, d.next_id), (vec![5, 6, 7], 8));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

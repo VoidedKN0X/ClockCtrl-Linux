@@ -227,6 +227,7 @@ fn input(on_start: Rc<dyn Fn(i64)>) -> gtk::Widget {
         let (digits, show) = (digits.clone(), show.clone());
         let long = gtk::GestureLongPress::new();
         long.connect_pressed(move |_, _, _| {
+            crate::app::feedback(crate::haptic::FIRM);
             digits.borrow_mut().clear();
             show();
         });

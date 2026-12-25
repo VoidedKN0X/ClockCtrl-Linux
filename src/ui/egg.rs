@@ -17,7 +17,7 @@ pub fn fire(win: &Window, text: &str) {
     shot.set_child(Some(&glow));
     shot.add_overlay(&bubble);
     layer.add_overlay(&shot);
-    crate::app::feedback("button-pressed");
+    crate::app::feedback(crate::haptic::FIRM);
     glib::idle_add_local_once({
         let b = bubble.clone();
         move || b.remove_css_class("pop")

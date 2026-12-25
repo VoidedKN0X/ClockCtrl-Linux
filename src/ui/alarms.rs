@@ -124,7 +124,7 @@ fn card(win: &Window, a: &Alarm, first_day: i32, now: i64) -> gtk::Widget {
     let a2 = a.clone();
     sw.connect_state_set(move |_, state| {
         // A light tick, like the system switches (islandToggle).
-        crate::app::feedback(if state { "button-pressed" } else { "button-released" });
+        crate::app::feedback(if state { crate::haptic::ON } else { crate::haptic::OFF });
         let x = a2.clone();
         let date = if state { x.date.clone() } else { None };
         ops::save_alarm(Alarm { enabled: state, skip_until: 0, date, ..x });

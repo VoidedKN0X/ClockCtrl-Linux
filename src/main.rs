@@ -9,6 +9,7 @@
 mod app;
 mod data;
 mod events;
+mod haptic;
 mod i18n;
 mod intact;
 mod rt;
