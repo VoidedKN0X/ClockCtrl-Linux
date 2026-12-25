@@ -4,6 +4,14 @@ What changed in each release of ClockCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.ClockCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.18 (2026-12-25)
+
+Fixed: until now alarms and timers never vibrated, because the phone's vibration service refused the request. Seen on a Fairphone 6: a timer now sets off a real vibration.
+Fixed: when the phone's sound service hung, nothing appeared at all for a timer that ended. The page and the vibration now come first and don't wait for the sound. When no sound can be played within about 3 seconds, another sound output is tried and the phone vibrates, also with vibration switched off for that alarm. Snooze, Dismiss and Stop answer at once. Seen with stand-ins for a sound service that never answers and for the vibration service.
+Fixed: a damaged file with alarms and timers, or a damaged app lock file, is no longer treated as empty. It's kept next to the new one, and ClockCtrl tells you once. When it isn't clear whether the app lock is on, ClockCtrl waits for the phone's keyring instead of opening.
+Changed: the keys on the PIN page stay in place when a message above them gets longer.
+Not tried: real alarm sound with this version, and the volume being raised for an alarm and put back afterwards.
+
 ## v1.0.17 (2026-12-24)
 
 the app lock now covers everything of ClockCtrl, open dialogs included. After unlocking, what was open and typed is still there. A ringing alarm or timer still shows over the lock, and you can snooze or stop it there.
