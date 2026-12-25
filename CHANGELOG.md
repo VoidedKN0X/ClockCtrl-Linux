@@ -4,6 +4,13 @@ What changed in each release of ClockCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.ClockCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.19 (2026-12-25)
+
+ClockCtrl vibrates shortly when you tap a PIN key, turn a switch on or off or go to another tab, and a little stronger for a wrong PIN. It follows the phone's own feedback setting (full, quiet or silent) and makes no sound.
+**Fixed:** when the phone's sound service doesn't answer after an alarm, the speaker's old volume is no longer forgotten. ClockCtrl tries for about five minutes to put it back.
+**Fixed:** a damaged number in the saved alarms could stop ClockCtrl from giving new alarms a number.
+The vibrations ran on a Fairphone 6, each for the time the phone's default theme gives it: 7 ms for a key, a tab or a switch turned on, 12 ms for a switch turned off, 25 ms for a wrong PIN. Whether they're strong enough to feel hasn't been judged by hand yet. Putting the volume back later was tested with a made-up speaker, not on the phone.
+
 ## v1.0.18 (2026-12-25)
 
 Fixed: until now alarms and timers never vibrated, because the phone's vibration service refused the request. Seen on a Fairphone 6: a timer now sets off a real vibration.

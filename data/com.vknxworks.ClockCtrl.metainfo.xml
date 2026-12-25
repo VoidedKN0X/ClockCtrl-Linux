@@ -91,9 +91,20 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.19" date="2026-12-25">
+      <description>
+        <p>ClockCtrl vibrates shortly when you tap a PIN key, turn a switch on or off or go to another tab, and a little stronger for a wrong PIN. It follows the phone's own feedback setting (full, quiet or silent) and makes no sound.</p>
+        <p>When the phone's sound service doesn't answer after an alarm, the speaker's old volume is no longer forgotten. ClockCtrl tries for about five minutes to put it back.</p>
+        <p>A damaged number in the saved alarms could stop ClockCtrl from giving new alarms a number.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/ClockCtrl-Linux/releases/tag/v1.0.19</url>
+    </release>
     <release version="1.0.18" date="2026-12-25">
       <description>
-        <p>Fixed: until now alarms and timers never vibrated, because the phone's vibration service refused the request. Seen on a Fairphone 6: a timer now sets off a real vibration.</p>
+        <p>Until now alarms and timers never vibrated, because the phone's vibration service refused the request. It accepts it now: on a Fairphone 6 a timer's vibration ran for the 3 seconds that were asked for in the test (as the service reported it; nobody held the phone).</p>
+        <p>When the phone's sound service hung, nothing appeared at all for a timer that ended. The page and the vibration now come first and don't wait for the sound. When no sound can be played within about 3 seconds, another sound output is tried and the phone vibrates, also with vibration switched off for that alarm. Snooze, Dismiss and Stop answer at once. Seen with stand-ins for a sound service that never answers and for the vibration service.</p>
+        <p>A damaged file with alarms and timers, or a damaged app lock file, is no longer treated as empty. It's kept next to the new one, and ClockCtrl tells you once. When it isn't clear whether the app lock is on, ClockCtrl waits for the phone's keyring instead of opening.</p>
+        <p>The keys on the PIN page stay in place when a message above them gets longer.</p>
       </description>
       <url type="details">https://github.com/VoidedKN0X/ClockCtrl-Linux/releases/tag/v1.0.18</url>
     </release>
