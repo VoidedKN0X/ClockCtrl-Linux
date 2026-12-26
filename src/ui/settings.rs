@@ -293,7 +293,10 @@ fn import_alarms_question(win: &Window, b: backup::AlarmsBackup) {
         for a in backup::to_alarms(&b, first, &crate::ui::util::today_iso(), |p| std::path::Path::new(p).is_file()) {
             ops::save_alarm(a);
         }
-        w.toast(if replace { t("Your alarms were replaced") } else { t("Alarms added") });
+        // (Not saved: that is said instead.)
+        if !store::unsaved() {
+            w.toast(if replace { t("Your alarms were replaced") } else { t("Alarms added") });
+        }
     });
     d.present(Some(win.widget()));
     auto_respond(&d);
@@ -306,16 +309,18 @@ fn import_settings_question(win: &Window, b: SettingsBackup) {
     confirm(win.widget(), t("Import settings?"), &f("The settings from the file of {date} replace these settings here: snooze length, silence after, gradual volume, vibration for timers, first day of the week, seconds on the clock and your world clock cities ({n} in the file). Your alarms, timers, timer sound and app lock stay as they are.", &[("date", &when), ("n", &cities)]), t("Import"), false, move || {
         let zones = tz::all_zones();
         store::update(|d| backup::apply_clock_settings(&b, d, |z| zones.iter().any(|x| x == z)));
-        settings::update(|s| {
+        let ok = settings::change(|s| {
             if let Some(ws) = b.week_start.as_deref().and_then(WeekStart::of) {
                 s.week_start = ws;
             }
             if let Some(v) = b.show_seconds {
                 s.show_seconds = v;
             }
-        });
+        }).1;
         events::emit(Event::Settings);
-        w.toast(t("Settings imported"));
+        if ok && !store::unsaved() {
+            w.toast(t("Settings imported"));
+        }
     });
 }
 
@@ -336,19 +341,30 @@ fn privacy_group(win: &Window, col: &gtk::Box, s: &settings::Settings) {
         let fp = switch_row(t("Unlock with fingerprint"), Some(t("Your fingerprint, checked by the phone itself. The PIN is still needed after a restart and every 72 hours.")), Some("auth-fingerprint-symbolic"), fp_on, {
             let w = win.clone();
             move |on| {
-                let w = w.clone();
-                rt::spawn_local(async move {
-                    if !on {
-                        rt::run(lock::disable_fingerprint()).await;
+                if !on {
+                    rt::spawn_local(async { rt::run(lock::disable_fingerprint()).await });
+                    return;
+                }
+                // (Left without the PIN: this page is built again, with the row off.)
+                let (w2, at) = (w.clone(), lock::locks());
+                crate::ui::lock::before_fingerprint(&w, std::rc::Rc::new(move || {
+                    if lock::locks() != at {
                         return;
                     }
                     // Confirm your fingerprint once before it can unlock.
-                    let ok = lock::verify_fingerprint().await && rt::run(lock::enable_fingerprint()).await;
-                    if !ok {
-                        w.toast(t("Couldn't set up fingerprint unlock"));
+                    let w = w2.clone();
+                    w.toast(t("Touch the fingerprint sensor"));
+                    rt::spawn_local(async move {
+                        let ok = lock::verify_fingerprint_since(at).await && rt::run(lock::enable_fingerprint()).await;
+                        if lock::locks() != at {
+                            return;
+                        }
+                        if !ok {
+                            w.toast(t("Couldn't set up fingerprint unlock"));
+                        }
                         events::emit(Event::Settings);
-                    }
-                });
+                    });
+                }));
             }
         });
         if !fp_on {

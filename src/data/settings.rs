@@ -90,14 +90,19 @@ pub fn load() -> Settings {
     s
 }
 
-/// Saves a change; returns the settings after it. A failing disk drops the change from the file
-/// but never closes the app.
+/// Saves a change; returns the settings after it. A failing disk drops the change from the file (which is said,
+/// saved.rs) but never closes the app.
 pub fn update(f: impl FnOnce(&mut Settings)) -> Settings {
+    change(f).0
+}
+
+/// As [update], and whether it was saved.
+pub fn change(f: impl FnOnce(&mut Settings)) -> (Settings, bool) {
     let mut s = load();
     f(&mut s);
     *CACHE.lock().unwrap_or_else(|e| e.into_inner()) = Some(s.clone());
-    let _ = crate::intact::write(&path(), &serde_json::to_vec_pretty(&s).unwrap_or_default());
-    s
+    let ok = crate::saved::json(&s, |b| crate::intact::write(&path(), b));
+    (s, ok)
 }
 
 /// Back to the defaults ("Forgot PIN?": the alarms, timers and cities are kept).

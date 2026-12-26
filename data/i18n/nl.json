@@ -1,4 +1,7 @@
 {
+"Your last changes to alarms and timers aren't saved. They work while ClockCtrl keeps running and are lost when it stops or the phone restarts. Is this phone's storage full? Tap to try again.": "Je laatste wijzigingen aan wekkers en timers zijn niet opgeslagen. Ze werken zolang ClockCtrl draait en gaan verloren als het stopt of de telefoon herstart. Is de opslag van deze telefoon vol? Tik om het opnieuw te proberen.",
+"Touch the fingerprint sensor": "Raak de vingerafdruksensor aan",
+"This couldn't be saved. Is this phone's storage full?": "Dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",
 "+1 min": "+1 min",
 "1 minute": "1 minuut",
 "13:37 · leet 😎": "13:37 · leet 😎",

@@ -1,4 +1,7 @@
 {
+"Your last changes to alarms and timers aren't saved. They work while ClockCtrl keeps running and are lost when it stops or the phone restarts. Is this phone's storage full? Tap to try again.": "Deine letzten Änderungen an Weckern und Timern sind nicht gespeichert. Sie funktionieren, solange ClockCtrl läuft, und gehen verloren, wenn es beendet wird oder das Handy neu startet. Ist der Speicher dieses Handys voll? Tippe, um es erneut zu versuchen.",
+"Touch the fingerprint sensor": "Berühre den Fingerabdrucksensor",
+"This couldn't be saved. Is this phone's storage full?": "Das konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?",
 "+1 min": "+1 Min.",
 "1 minute": "1 Minute",
 "13:37 · leet 😎": "13:37 · leet 😎",

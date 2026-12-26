@@ -13,6 +13,7 @@ mod haptic;
 mod i18n;
 mod intact;
 mod rt;
+mod saved;
 mod svc;
 mod theme;
 mod ui;

@@ -6,7 +6,7 @@
 
 use std::cell::RefCell;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, Ordering};
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 
@@ -19,6 +19,8 @@ pub const DEFAULT_SOUND: &str = "/usr/share/sounds/freedesktop/stereo/alarm-cloc
 const FILE_WAIT: Duration = Duration::from_secs(2);
 /// How long nothing may be heard before [play]'s `silent` is called.
 const SILENCE_S: u32 = 3;
+/// The sound output takes a piece of sound several times a second. When it takes none for this long, it has stopped.
+const TAKES_MS: i64 = 1000;
 
 /// What is asked of the thread that plays, and what it says back. Everything that touches the phone's sound service
 /// is on that thread: a service that doesn't answer (just restarted, or stuck) holds a call for as long as it likes,
@@ -27,6 +29,12 @@ const SILENCE_S: u32 = 3;
 struct Ear {
     quit: AtomicBool,
     heard: AtomicBool,
+    /// When the sound output last took a piece of sound (glib's monotonic time in ms).
+    taken: Arc<AtomicI64>,
+}
+
+fn now_ms() -> i64 {
+    glib::monotonic_time() / 1000
 }
 
 impl Ear {
@@ -35,6 +43,25 @@ impl Ear {
     }
     fn heard(&self, on: bool) {
         self.heard.store(on, Ordering::SeqCst);
+    }
+    /// It plays, and the sound output still takes it. (A sound service can also get stuck in the middle of an alarm:
+    /// then the player says nothing at all.)
+    fn sounds(&self) -> bool {
+        self.heard.load(Ordering::SeqCst) && now_ms().saturating_sub(self.taken.load(Ordering::SeqCst)) < TAKES_MS
+    }
+    /// The sound output for a player, which tells when it takes something.
+    fn output(&self, sink: &dyn Fn() -> Option<gst::Element>) -> Option<gst::Element> {
+        let s = sink()?;
+        let taken = self.taken.clone();
+        match s.static_pad("sink") {
+            Some(pad) => drop(pad.add_probe(gst::PadProbeType::BUFFER, move |_, _| {
+                taken.store(now_ms(), Ordering::SeqCst);
+                gst::PadProbeReturn::Ok
+            })),
+            // (It can't be told then: what the player says counts.)
+            None => taken.store(i64::MAX, Ordering::SeqCst),
+        }
+        Some(s)
     }
 }
 
@@ -96,7 +123,7 @@ fn play_with(files: Vec<String>, gradual: i32, ready: Option<Receiver<()>>, sile
         NOW.with(|n| {
             let mut n = n.borrow_mut();
             let Some(now) = n.as_mut() else { return };
-            let heard: Vec<bool> = now.ears.iter().map(|e| e.heard.load(Ordering::SeqCst)).collect();
+            let heard: Vec<bool> = now.ears.iter().map(|e| e.sounds()).collect();
             // One is enough: the other way ends when the usual one is there after all.
             if heard == [true, true] {
                 now.ears.pop().inspect(|e| e.quit.store(true, Ordering::SeqCst));
@@ -166,7 +193,7 @@ fn ring_file(ear: &Ear, path: &str, gradual: i32, sink: &dyn Fn() -> Option<gst:
     let Ok(pb) = gst::ElementFactory::make("playbin").build() else { return };
     let uri = glib::filename_to_uri(path, None).map(|u| u.to_string()).unwrap_or_default();
     pb.set_property("uri", &uri);
-    if let Some(s) = sink() {
+    if let Some(s) = ear.output(sink) {
         pb.set_property("audio-sink", &s);
     }
     // No video, ever.
@@ -230,7 +257,7 @@ impl Beep {
     fn start(ear: &Ear, sink: &dyn Fn() -> Option<gst::Element>) -> Option<Beep> {
         let tone = gst::ElementFactory::make("audiotestsrc").property_from_str("wave", "sine").property("freq", 880.0f64).property("volume", 0.0f64).build().ok()?;
         let conv = gst::ElementFactory::make("audioconvert").build().ok()?;
-        let out = sink()?;
+        let out = ear.output(sink)?;
         let pipe = gst::Pipeline::new();
         pipe.add_many([&tone, &conv, &out]).ok()?;
         gst::Element::link_many([&tone, &conv, &out]).ok()?;
@@ -360,6 +387,19 @@ mod tests {
         gst::ElementFactory::make("fakesink").property("sync", true).build().ok()
     }
 
+    static STUCK: AtomicBool = AtomicBool::new(false);
+    /// Plays, until it's stuck with a piece of sound.
+    fn stalls() -> Option<gst::Element> {
+        let s = works()?;
+        s.static_pad("sink")?.add_probe(gst::PadProbeType::BUFFER, |_, _| {
+            while STUCK.load(Ordering::SeqCst) {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            gst::PadProbeReturn::Ok
+        });
+        Some(s)
+    }
+
     /// Runs the main loop for [s] seconds, or until [until].
     fn run_for(s: f64, until: impl Fn() -> bool) -> bool {
         let t = Instant::now();
@@ -373,7 +413,7 @@ mod tests {
         false
     }
     fn ears() -> Vec<bool> {
-        NOW.with(|n| n.borrow().as_ref().map(|n| n.ears.iter().map(|e| e.heard.load(Ordering::SeqCst)).collect()).unwrap_or_default())
+        NOW.with(|n| n.borrow().as_ref().map(|n| n.ears.iter().map(|e| e.sounds()).collect()).unwrap_or_default())
     }
 
     #[test]
@@ -410,5 +450,45 @@ mod tests {
         assert!(ears().is_empty());
         LET_GO.store(true, Ordering::SeqCst);
         assert!(run_for(5.0, || THREADS.load(Ordering::SeqCst) == 0), "every thread ends once it is let go");
+        // It is heard, and then the service gets stuck: said once, and the other way is tried.
+        let ringing = || play_with(vec![], 0, None, told, [stalls, works]);
+        quick(&ringing);
+        assert!(run_for(3.0, || ears() == [true]));
+        run_for(4.5, || false);
+        assert_eq!((ears(), TOLD.load(Ordering::SeqCst)), (vec![true], 2));
+        STUCK.store(true, Ordering::SeqCst);
+        assert!(run_for(7.0, || TOLD.load(Ordering::SeqCst) == 3), "nobody noticed");
+        assert!(run_for(3.0, || ears() == [false, true]));
+        run_for(4.0, || false);
+        assert_eq!(TOLD.load(Ordering::SeqCst), 3);
+        // It goes on after all: the usual way alone again.
+        STUCK.store(false, Ordering::SeqCst);
+        assert!(run_for(4.0, || ears() == [true]));
+        quick(&stop);
+        assert!(run_for(5.0, || THREADS.load(Ordering::SeqCst) == 0));
+        // A file of a third of a second on a loop: heard all the time.
+        if gst::ElementFactory::find("playbin").is_none() || gst::ElementFactory::find("wavparse").is_none() {
+            eprintln!("not run: a short file");
+            return;
+        }
+        let file = std::env::temp_dir().join(format!("clockctrl-short-{}.wav", std::process::id()));
+        let n: u32 = 8000 / 3 * 2;
+        let mut wav = b"RIFF".to_vec();
+        wav.extend((36 + n).to_le_bytes());
+        wav.extend(b"WAVEfmt \x10\0\0\0\x01\0\x01\0");
+        wav.extend(8000u32.to_le_bytes());
+        wav.extend(16000u32.to_le_bytes());
+        wav.extend(b"\x02\0\x10\0data");
+        wav.extend(n.to_le_bytes());
+        wav.resize(wav.len() + n as usize, 0);
+        std::fs::write(&file, wav).unwrap();
+        quick(&|| play_with(vec![file.to_string_lossy().into_owned()], 0, None, told, [works, works]));
+        let began = run_for(3.0, || ears() == [true]);
+        let broke = run_for(6.0, || ears() != [true]);
+        quick(&stop);
+        let _ = std::fs::remove_file(&file);
+        assert!(began && !broke);
+        assert_eq!(TOLD.load(Ordering::SeqCst), 3);
+        assert!(run_for(5.0, || THREADS.load(Ordering::SeqCst) == 0));
     }
 }

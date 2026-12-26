@@ -157,8 +157,18 @@ fn card(win: &Window, a: &Alarm, first_day: i32, now: i64) -> gtk::Widget {
     c.upcast()
 }
 
+/// Alarms and timers whose last change isn't on the disk: they ring, but only while ClockCtrl keeps running.
+pub fn unsaved_card(b: &gtk::Box) {
+    if store::unsaved() {
+        b.append(&warning_card(t("Your last changes to alarms and timers aren't saved. They work while ClockCtrl keeps running and are lost when it stops or the phone restarts. Is this phone's storage full? Tap to try again."), "dialog-warning-symbolic", || {
+            store::save_again();
+        }));
+    }
+}
+
 /// What would stop an alarm from showing or ringing, with a way to fix it.
 fn fill_warnings(win: &Window, b: &gtk::Box) {
+    unsaved_card(b);
     if crate::data::paths::test_dir().is_none() && !wake::helper_installed() {
         let w = win.clone();
         b.append(&warning_card(t("ClockCtrl can't wake the phone from sleep yet, so alarms only ring while it's awake. Tap to see how to set it up."), "dialog-warning-symbolic", move || {

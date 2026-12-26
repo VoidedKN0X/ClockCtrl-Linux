@@ -1,4 +1,7 @@
 {
+"Your last changes to alarms and timers aren't saved. They work while ClockCtrl keeps running and are lost when it stops or the phone restarts. Is this phone's storage full? Tap to try again.": "Vos dernières modifications des alarmes et minuteurs ne sont pas enregistrées. Elles fonctionnent tant que ClockCtrl est en marche et sont perdues s'il s'arrête ou si le téléphone redémarre. Le stockage de ce téléphone est-il plein ? Touchez pour réessayer.",
+"Touch the fingerprint sensor": "Touchez le capteur d'empreintes",
+"This couldn't be saved. Is this phone's storage full?": "Cela n'a pas pu être enregistré. Le stockage de ce téléphone est-il plein ?",
 "+1 min": "+1 min",
 "1 minute": "1 minute",
 "13:37 · leet 😎": "13:37 · leet 😎",

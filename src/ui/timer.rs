@@ -24,6 +24,10 @@ pub fn view(win: &Window) -> gtk::Widget {
     let adding = Rc::new(Cell::new(false));
     let trailing = hbox(0);
     root.append(&crate::ui::home::tab_title(win, t("Timer"), None, Some(trailing.upcast_ref())));
+    let warnings = vbox(6);
+    warnings.set_margin_start(20);
+    warnings.set_margin_end(20);
+    root.append(&warnings);
     let body = vbox(0);
     body.set_vexpand(true);
     root.append(&body);
@@ -44,6 +48,8 @@ pub fn view(win: &Window) -> gtk::Widget {
         let (w, body, trailing, adding, tickers, refill, restart) = (win.clone(), body.clone(), trailing.clone(), adding.clone(), tickers.clone(), refill.clone(), restart.clone());
         Rc::new(move || {
             let d = store::get();
+            clear(&warnings);
+            crate::ui::alarms::unsaved_card(&warnings);
             clear(&trailing);
             if !d.timers.is_empty() {
                 let (a, r) = (adding.clone(), refill.clone());

@@ -8,6 +8,7 @@
 
 use std::path::PathBuf;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::data::model::ClockData;
 use crate::data::paths;
@@ -16,6 +17,20 @@ use crate::events::{self, Event};
 static DATA: Mutex<Option<ClockData>> = Mutex::new(None);
 /// Saves happen one after another.
 static WRITE: Mutex<()> = Mutex::new(());
+/// The last save failed: what is in memory works, but only for as long as ClockCtrl runs.
+static UNSAVED: AtomicBool = AtomicBool::new(false);
+
+/// The Alarms and Timer tabs say so.
+pub fn unsaved() -> bool {
+    UNSAVED.load(Ordering::SeqCst)
+}
+
+/// Tries the failed save again.
+pub fn save_again() -> bool {
+    let ok = write(&get());
+    events::send(Event::Clock);
+    ok
+}
 
 pub fn file() -> PathBuf {
     paths::files_dir().join("clock.json")
@@ -52,11 +67,15 @@ pub fn get() -> ClockData {
     g.clone().unwrap_or_default()
 }
 
-fn write(d: &ClockData) {
+fn write(d: &ClockData) -> bool {
+    write_to(&file(), d)
+}
+
+fn write_to(p: &std::path::Path, d: &ClockData) -> bool {
     let _w = WRITE.lock().unwrap_or_else(|e| e.into_inner());
-    if let Ok(b) = serde_json::to_vec(d) {
-        let _ = crate::intact::write(&file(), &b);
-    }
+    let ok = crate::saved::tell(serde_json::to_vec(d).map_err(std::io::Error::other).and_then(|b| crate::intact::write(p, &b)));
+    UNSAVED.store(!ok, Ordering::SeqCst);
+    ok
 }
 
 /// Changes the data and saves it at once (small file, atomic write).
@@ -84,7 +103,13 @@ pub fn update_deferred(f: impl FnOnce(&mut ClockData)) -> ClockData {
         d.clone()
     };
     events::send(Event::Clock);
-    std::thread::spawn(|| write(&get()));
+    std::thread::spawn(|| {
+        let before = unsaved();
+        write(&get());
+        if unsaved() != before {
+            events::send(Event::Clock);
+        }
+    });
     next
 }
 
@@ -100,6 +125,22 @@ pub fn new_id() -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An alarm that can't be saved is said until it is saved after all.
+    #[test]
+    fn an_unsaved_change_is_known() {
+        let d = std::env::temp_dir().join(format!("clockctrl-unsaved-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let p = d.join("clock.json");
+        // (A folder with something in it is in the way.)
+        std::fs::create_dir_all(p.join("x")).unwrap();
+        let data = ClockData { next_id: 7, ..Default::default() };
+        assert!(!write_to(&p, &data) && unsaved());
+        std::fs::remove_dir_all(&p).unwrap();
+        assert!(write_to(&p, &data) && !unsaved());
+        assert_eq!(read(&p).next_id, 7);
+        std::fs::remove_dir_all(&d).unwrap();
+    }
 
     #[test]
     fn a_broken_file_is_kept() {
