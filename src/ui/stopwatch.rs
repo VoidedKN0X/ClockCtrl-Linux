@@ -32,10 +32,12 @@ pub fn view(win: &Window) -> gtk::Widget {
     top.set_margin_start(12);
     top.set_margin_end(12);
     let readout = gtk::Label::builder().css_classes(["hero-num", "watch-time"]).build();
+    fit_time(&readout, 24);
     let lap_line = gtk::Label::builder().css_classes(["mono", "dim-label"]).build();
     top.append(&readout);
     top.append(&lap_line);
     let buttons = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(12).homogeneous(true).margin_top(12).build();
+    fit_row(&buttons, 24);
     let bclamp = adw::Clamp::builder().maximum_size(420).child(&buttons).build();
     top.append(&bclamp);
     root.append(&top);
@@ -63,7 +65,14 @@ pub fn view(win: &Window) -> gtk::Widget {
             if prev.is_some_and(|p| p.running()) && !sw.running() && sw.accumulated_ms / 10 == 1000 {
                 crate::ui::egg::fire(&w, t("Exactly 10.00 seconds 🥇"));
             }
+            // (The keyboard's focus goes with its button: the new one at the same place gets it.)
+            let mut at = None;
+            if let Some(c) = buttons.focus_child() {
+                at = Some(std::iter::successors(c.prev_sibling(), |x| x.prev_sibling()).count());
+            }
             clear(&buttons);
+            // (Hidden and shown again: other names, so [fit_row] looks again.)
+            buttons.set_visible(false);
             if sw.running() {
                 buttons.append(&big(t("Lap"), "clockctrl-flag-symbolic", false, || ops::watch_lap(true)));
                 buttons.append(&big(t("Pause"), "media-playback-pause-symbolic", true, || ops::watch_pause(true)));
@@ -72,6 +81,12 @@ pub fn view(win: &Window) -> gtk::Widget {
                 buttons.append(&big(t("Resume"), "media-playback-start-symbolic", true, || ops::watch_start(true)));
             } else {
                 buttons.append(&big(t("Start"), "media-playback-start-symbolic", true, || ops::watch_start(true)));
+            }
+            buttons.set_visible(true);
+            if let Some(at) = at {
+                if let Some(b) = std::iter::successors(buttons.first_child(), |x| x.next_sibling()).nth(at).or_else(|| buttons.last_child()) {
+                    b.grab_focus();
+                }
             }
             actions.remove_all();
             while let Some(c) = laps.first_child() {
@@ -107,14 +122,18 @@ pub fn view(win: &Window) -> gtk::Widget {
                 r.add_css_class("lap-row");
                 let class = if Some(i) == best { Some("best") } else if Some(i) == worst { Some("worst") } else { None };
                 let name = gtk::Label::builder().label(f("Lap {n}", &[("n", &(i + 1))])).xalign(0.0).hexpand(true).build();
-                let lt = gtk::Label::builder().label(format_ms(*lap, true)).css_classes(["mono", "lap-time"]).margin_end(18).build();
+                let lt = gtk::Label::builder().label(format_ms(*lap, true)).css_classes(["mono", "lap-time"]).xalign(1.0).build();
                 if let Some(c) = class {
                     name.add_css_class(c);
                     lt.add_css_class(c);
                 }
                 r.append(&name);
-                r.append(&lt);
-                r.append(&gtk::Label::builder().label(format_ms(splits[i], true)).css_classes(["mono", "dim-label", "lap-time"]).build());
+                // Under each other at large text: side by side they were wider than the screen.
+                let large = gtk::Settings::default().is_some_and(|s| s.gtk_xft_dpi() > 155_000);
+                let times = if large { vbox(2) } else { hbox(30) };
+                times.append(&lt);
+                times.append(&gtk::Label::builder().label(format_ms(splits[i], true)).css_classes(["mono", "dim-label", "lap-time"]).xalign(1.0).build());
+                r.append(&times);
                 laps.append(&r);
             }
         })
@@ -159,7 +178,7 @@ fn save_csv(win: &Window, splits: Vec<i64>) {
     d.save(Some(win.widget()), gio::Cancellable::NONE, move |res| {
         let Ok(file) = res else { return };
         let text = backup::laps_csv(&splits, [t("Lap"), t("Lap time"), t("Total")]);
-        let ok = file.path().is_some_and(|p| std::fs::write(p, text).is_ok());
+        let ok = file.path().is_some_and(|p| crate::data::save_as::write(&p, text.as_bytes()).is_ok());
         w.toast(if ok { t("Laps saved as a CSV file") } else { t("Couldn't save the laps") });
     });
 }

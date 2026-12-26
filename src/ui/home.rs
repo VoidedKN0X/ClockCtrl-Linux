@@ -59,7 +59,7 @@ fn tab_buttons(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'st
     for (name, title, icon_name) in tabs {
         let img = gtk::Image::from_icon_name(icon_name);
         img.set_pixel_size(20);
-        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).build();
+        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).ellipsize(gtk::pango::EllipsizeMode::End).build();
         let inner = hbox(8);
         inner.set_halign(gtk::Align::Center);
         inner.append(&img);
@@ -98,6 +98,8 @@ fn tab_buttons(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'st
 
 pub fn page(win: &Window) -> adw::NavigationPage {
     let stack = adw::ViewStack::new();
+    // As wide as the tab on screen, not as the widest one: at large text a hidden tab made every page too wide.
+    stack.set_hhomogeneous(false);
     let tabs: [(&'static str, &'static str, &'static str); 4] = [
         ("alarms", t("Alarms"), "alarm-symbolic"),
         ("clock", t("Clock"), "clockctrl-public-symbolic"),

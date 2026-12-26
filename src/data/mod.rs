@@ -2,12 +2,14 @@
 pub mod away;
 pub mod backup;
 pub mod challenge;
+pub mod fprint;
 pub mod guard;
 pub mod lock;
 pub mod lockstate;
 pub(crate) use crate::intact;
 pub mod model;
 pub mod paths;
+pub mod save_as;
 pub mod settings;
 pub mod store;
 pub mod sunrise;

@@ -229,6 +229,7 @@ pub fn view(win: &Window) -> gtk::Widget {
         })
     };
     tick();
+    let fill = gently(fill);
     fill();
     {
         let (t2, f2) = (tick.clone(), fill.clone());

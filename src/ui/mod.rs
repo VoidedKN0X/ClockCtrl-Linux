@@ -10,6 +10,7 @@ pub mod flat;
 pub mod glow;
 pub mod home;
 pub mod cover;
+pub mod fit;
 pub mod lock;
 pub mod ringing;
 pub mod settings;

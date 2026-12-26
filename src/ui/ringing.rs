@@ -105,23 +105,29 @@ fn build(w: &adw::ApplicationWindow) {
     col.set_margin_end(20);
     col.set_margin_top(24);
     col.set_margin_bottom(24);
+    // What rings, and what to do about it: under each other, or side by side when the phone lies on its side.
+    let (what, todo) = (vbox(0), vbox(0));
+    what.set_vexpand(true);
     let top = gtk::Box::builder().vexpand(true).build();
-    col.append(&top);
+    what.append(&top);
     let tile = gtk::Box::builder().css_classes(["ring-tile"]).halign(gtk::Align::Center).build();
     let i = icon(if r.is_timer { "clockctrl-timer-symbolic" } else { "alarm-symbolic" }, 40, &[]);
     i.set_hexpand(true);
     tile.append(&i);
-    col.append(&tile);
+    what.append(&tile);
     let time = gtk::Label::builder().css_classes(["hero-num", "ring-time"]).margin_top(24).build();
-    col.append(&time);
+    fit_time(&time, 40);
+    what.append(&time);
     let title = if r.label.is_empty() { if r.is_timer { t("Time's up") } else { t("Alarm") }.to_string() } else { r.label.clone() };
-    col.append(&gtk::Label::builder().label(&title).css_classes(["title-2"]).wrap(true).justify(gtk::Justification::Center).margin_top(8).build());
+    what.append(&gtk::Label::builder().label(&title).css_classes(["title-2"]).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).justify(gtk::Justification::Center).margin_top(8).build());
     let since = gtk::Label::builder().css_classes(["mono", "dim-label"]).margin_top(6).visible(r.is_timer).build();
-    col.append(&since);
+    what.append(&since);
+    col.append(&what);
     let gap = gtk::Box::builder().vexpand(true).build();
     gap.set_size_request(-1, 40);
     col.append(&gap);
     let row = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(14).homogeneous(true).build();
+    fit_row(&row, 40);
     let id = r.id;
     if r.is_timer {
         row.append(&big(t("+1 min"), "clockctrl-timer-symbolic", false, move || ops::add_minute(id)));
@@ -140,9 +146,21 @@ fn build(w: &adw::ApplicationWindow) {
             }
         }));
     }
-    col.append(&adw::Clamp::builder().maximum_size(480).child(&row).build());
-    if !r.is_timer && r.challenge > 0 {
-        col.append(&gtk::Label::builder().label(t("Dismiss asks you to solve a sum. Snooze is one tap.")).css_classes(["caption", "dim-label"]).wrap(true).justify(gtk::Justification::Center).margin_top(10).build());
+    todo.append(&adw::Clamp::builder().maximum_size(480).child(&row).build());
+    let hint = gtk::Label::builder().label(t("Dismiss asks you to solve a sum. Snooze is one tap.")).css_classes(["caption", "dim-label"]).wrap(true).justify(gtk::Justification::Center).margin_top(10).build();
+    let sum = !r.is_timer && r.challenge > 0;
+    todo.append(&hint);
+    col.append(&todo);
+    {
+        let (what, todo, top, tile, time, gap, row) = (what.clone(), todo.clone(), top.clone(), tile.clone(), time.clone(), gap.clone(), row.clone());
+        on_turn(&col, move |col, low| {
+            columns(col, &what, &gap, &todo, low);
+            top.set_visible(!low);
+            tile.set_visible(!low);
+            hint.set_visible(sum && !(low && large()));
+            half(&time, low);
+            stack_row(&row, low);
+        });
     }
     let tick = {
         let (time, since, started) = (time.clone(), since.clone(), r.started_at);
@@ -163,18 +181,64 @@ fn build(w: &adw::ApplicationWindow) {
     w.set_content(Some(&col));
 }
 
+/// The two halves of a page: under each other, or side by side when the phone lies on its side ([low]).
+pub fn columns(col: &gtk::Box, what: &gtk::Box, gap: &gtk::Box, todo: &gtk::Box, low: bool) {
+    col.set_orientation(if low { gtk::Orientation::Horizontal } else { gtk::Orientation::Vertical });
+    col.set_homogeneous(low);
+    col.set_spacing(if low { 24 } else { 0 });
+    for (class, on) in [("low", low), ("low-large", low && large())] {
+        if on {
+            col.add_css_class(class);
+        } else {
+            col.remove_css_class(class);
+        }
+    }
+    for h in [what, todo] {
+        h.set_valign(if low { gtk::Align::Center } else { gtk::Align::Fill });
+    }
+    gap.set_visible(!low);
+}
+
+/// A big time in one of two columns ([fit_time] looks again).
+pub fn half(time: &gtk::Label, low: bool) {
+    if low {
+        time.add_css_class("half");
+    } else {
+        time.remove_css_class("half");
+    }
+    again(time);
+}
+
+pub fn large() -> bool {
+    gtk::Settings::default().is_some_and(|s| s.gtk_xft_dpi() > 135_000)
+}
+
+/// Large text: the page with the sum has everything on the screen at once, so what is big already grows less.
+pub fn tight(col: &gtk::Box) {
+    if large() {
+        col.add_css_class("tight");
+    }
+}
+
 /// The dismiss sum while the alarm keeps ringing.
 fn challenge_screen(r: &ring::Ringing) -> gtk::Widget {
     let col = vbox(8);
     col.add_css_class("ring-page");
+    tight(&col);
     col.set_margin_start(20);
     col.set_margin_end(20);
     col.set_margin_top(16);
     col.set_margin_bottom(16);
-    col.append(&gtk::Label::builder().label(tz::time_text(now_ms())).css_classes(["readout", "ring-time-small"]).build());
-    col.append(&gtk::Label::builder().label(if r.label.is_empty() { t("Alarm") } else { &r.label }).css_classes(["title-4", "dim-label"]).wrap(true).build());
+    let head = vbox(8);
+    head.append(&gtk::Label::builder().label(tz::time_text(now_ms())).css_classes(["readout", "ring-time-small"]).build());
+    // (Not in large text: a wrong answer's message needs the room, or it pushes "Snooze" off the screen.)
+    if !large() {
+        head.append(&gtk::Label::builder().label(if r.label.is_empty() { t("Alarm") } else { &r.label }).css_classes(["title-4", "dim-label"]).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).build());
+    }
+    col.append(&head);
     col.append(&challenge_panel(r.challenge, Rc::new(ring::dismiss)));
     let row = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(14).homogeneous(true).margin_top(16).build();
+    fit_row(&row, 40);
     row.append(&big(t("Back"), "go-previous-symbolic", false, || {
         SOLVING.with(|s| s.replace(None));
         if let Some(w) = WINDOW.with(|w| w.borrow().clone()) {
@@ -182,8 +246,51 @@ fn challenge_screen(r: &ring::Ringing) -> gtk::Widget {
         }
     }));
     row.append(&big(t("Snooze"), "clockctrl-snooze-symbolic", true, ring::snooze));
+    if large() {
+        // The icon beside the word.
+        for b in std::iter::successors(row.first_child(), |x| x.next_sibling()) {
+            if let Some(v) = b.downcast_ref::<gtk::Button>().and_then(|b| b.child()).and_downcast::<gtk::Box>() {
+                v.set_orientation(gtk::Orientation::Horizontal);
+                v.set_halign(gtk::Align::Center);
+            }
+        }
+    }
     col.append(&row);
-    scrolled(&adw::Clamp::builder().maximum_size(480).child(&col).build()).upcast()
+    let page = adw::Clamp::builder().maximum_size(480).child(&col).build();
+    sideways(&page, &col, &head, Some(&row));
+    scrolled(&page).upcast()
+}
+
+/// The page with a sum, the phone on its side: the sum, the keypad and the buttons beside each other, without the heading.
+pub fn sideways(page: &adw::Clamp, col: &gtk::Box, head: &gtk::Box, row: Option<&gtk::Box>) {
+    // (The scrolling column around it is as wide as the page asks.)
+    fn wide(page: &adw::Clamp) {
+        if let Some(c) = page.parent().and_downcast::<adw::Clamp>() {
+            c.set_maximum_size(page.maximum_size().max(640));
+        }
+    }
+    page.connect_map(wide);
+    let (col, head, row) = (col.clone(), head.clone(), row.cloned());
+    on_turn(page, move |page, low| {
+        page.set_maximum_size(if low { 900 } else { 480 });
+        wide(page);
+        col.set_orientation(if low { gtk::Orientation::Horizontal } else { gtk::Orientation::Vertical });
+        head.set_visible(!low);
+        let last = row.as_ref().map(|r| r.clone().upcast::<gtk::Widget>()).or_else(|| col.last_child());
+        if let Some(l) = last {
+            l.set_valign(if low { gtk::Align::Center } else { gtk::Align::Fill });
+            l.set_margin_top(if low { 0 } else { 16 });
+            l.set_margin_start(if low { 8 } else { 0 });
+            if low {
+                l.add_css_class("side");
+            } else {
+                l.remove_css_class("side");
+            }
+        }
+        if let Some(r) = &row {
+            stack_row(r, low);
+        }
+    });
 }
 
 /// "Solve a sum to dismiss": the sum, the answer so far and a large keypad. Three wrong answers
@@ -191,7 +298,9 @@ fn challenge_screen(r: &ring::Ringing) -> gtk::Widget {
 pub fn challenge_panel(level: i32, on_solved: Rc<dyn Fn()>) -> gtk::Widget {
     let session = Rc::new(RefCell::new(Session::new(level)));
     let typed = Rc::new(RefCell::new(String::new()));
+    let page = vbox(10);
     let col = vbox(10);
+    page.append(&col);
     col.append(&ctrl_label(t("Solve to dismiss")));
     let sum = gtk::Label::builder().css_classes(["readout", "challenge-sum"]).wrap(true).justify(gtk::Justification::Center).build();
     col.append(&sum);
@@ -277,7 +386,15 @@ pub fn challenge_panel(level: i32, on_solved: Rc<dyn Fn()>) -> gtk::Widget {
     grid.attach(&back, 0, 3, 1, 1);
     grid.attach(&zero, 1, 3, 1, 1);
     grid.attach(&ok, 2, 3, 1, 1);
-    col.append(&grid);
+    page.append(&grid);
     show();
-    col.upcast()
+    on_turn(&page, move |page, low| {
+        page.set_orientation(if low { gtk::Orientation::Horizontal } else { gtk::Orientation::Vertical });
+        page.set_hexpand(low);
+        page.set_homogeneous(low);
+        for h in [col.upcast_ref::<gtk::Widget>(), grid.upcast_ref()] {
+            h.set_valign(if low { gtk::Align::Center } else { gtk::Align::Fill });
+        }
+    });
+    page.upcast()
 }

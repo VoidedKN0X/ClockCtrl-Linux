@@ -62,6 +62,7 @@ pub fn view(win: &Window) -> gtk::Widget {
             }
         })
     };
+    let fill = gently(fill);
     fill();
     for e in [Event::Clock, Event::Settings] {
         let f2 = fill.clone();

@@ -147,7 +147,9 @@ fn card(win: &Window, tm: &Timer) -> (gtk::Widget, Rc<dyn Fn(i64)>) {
     del.add_css_class("small");
     top.append(&del);
     c.append(&top);
-    let time = gtk::Label::builder().xalign(0.0).css_classes(["hero-num", "timer-time"]).build();
+    let time = gtk::Label::builder().xalign(0.0).css_classes(["hero-num", "timer-time"]).wrap(true).build();
+    // (12 beside the card and 16 inside it, and its edge.)
+    fit_time(&time, 58);
     c.append(&time);
     let bar = gtk::ProgressBar::builder().css_classes(["timer-progress"]).build();
     if tm.running() {
@@ -157,6 +159,7 @@ fn card(win: &Window, tm: &Timer) -> (gtk::Widget, Rc<dyn Fn(i64)>) {
     c.append(&bar);
     // (Not equally wide: at large text the German names didn't fit twice the longest.)
     let row = hbox(8);
+    fit_row(&row, 58);
     if ringing {
         row.append(&pill(t("Stop"), "window-close-symbolic", "on-accent", move || {
             ring::stop_timer(Some(id));

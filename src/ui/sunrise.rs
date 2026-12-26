@@ -60,10 +60,13 @@ pub fn open(id: i32, start: i64, ring_at: i64, take_over: bool) {
             if solving.get() && challenge > 0 {
                 let col = vbox(10);
                 col.add_css_class("ring-page");
+                crate::ui::ringing::tight(&col);
                 col.set_margin_start(20);
                 col.set_margin_end(20);
                 col.set_margin_top(16);
-                col.append(&gtk::Label::builder().label(f("Solve the sum to skip the alarm at {time}", &[("time", &tz::time_text(ring_at))])).wrap(true).justify(gtk::Justification::Center).css_classes(["title-4"]).build());
+                let head = vbox(0);
+                head.append(&gtk::Label::builder().label(f("Solve the sum to skip the alarm at {time}", &[("time", &tz::time_text(ring_at))])).wrap(true).justify(gtk::Justification::Center).css_classes(["title-4"]).build());
+                col.append(&head);
                 col.append(&crate::ui::ringing::challenge_panel(challenge, awake_now.clone()));
                 let s2 = solving.clone();
                 let w2 = w.clone();
@@ -75,7 +78,9 @@ pub fn open(id: i32, start: i64, ring_at: i64, take_over: bool) {
                     }
                 });
                 col.append(&back);
-                w.set_content(Some(&scrolled(&adw::Clamp::builder().maximum_size(480).child(&col).build())));
+                let page = adw::Clamp::builder().maximum_size(480).child(&col).build();
+                crate::ui::ringing::sideways(&page, &col, &head, None);
+                w.set_content(Some(&scrolled(&page)));
                 return;
             }
             w.set_content(Some(&page));
@@ -87,12 +92,18 @@ pub fn open(id: i32, start: i64, ring_at: i64, take_over: bool) {
     col.set_margin_top(32);
     col.set_margin_bottom(32);
     col.set_vexpand(true);
-    col.append(&gtk::Box::builder().vexpand(true).build());
-    col.append(&icon("daytime-sunrise-symbolic", 40, &["sun-fg"]));
+    let (what, todo) = (vbox(0), vbox(0));
+    what.set_vexpand(true);
+    let top = gtk::Box::builder().vexpand(true).build();
+    what.append(&top);
+    let sun = icon("daytime-sunrise-symbolic", 40, &["sun-fg"]);
+    what.append(&sun);
     let time = gtk::Label::builder().css_classes(["hero-num", "ring-time", "sun-fg"]).margin_top(20).build();
-    col.append(&time);
-    col.append(&gtk::Label::builder().label(&label).css_classes(["title-2", "sun-fg"]).wrap(true).justify(gtk::Justification::Center).margin_top(8).build());
-    col.append(&gtk::Label::builder().label(f("Alarm at {time}", &[("time", &tz::time_text(ring_at))])).css_classes(["mono", "sun-fg"]).margin_top(6).build());
+    fit_time(&time, 40);
+    what.append(&time);
+    what.append(&gtk::Label::builder().label(&label).css_classes(["title-2", "sun-fg"]).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).justify(gtk::Justification::Center).margin_top(8).build());
+    what.append(&gtk::Label::builder().label(f("Alarm at {time}", &[("time", &tz::time_text(ring_at))])).css_classes(["mono", "sun-fg"]).margin_top(6).build());
+    col.append(&what);
     let gap = gtk::Box::builder().vexpand(true).build();
     gap.set_size_request(-1, 40);
     col.append(&gap);
@@ -108,8 +119,18 @@ pub fn open(id: i32, start: i64, ring_at: i64, take_over: bool) {
             }
         });
     }
-    col.append(&adw::Clamp::builder().maximum_size(480).child(&awake_b).build());
-    col.append(&gtk::Label::builder().label(if challenge > 0 { t("Solve a sum to skip this alarm. A repeating alarm rings as usual next time.") } else { t("Skips this alarm. A repeating alarm rings as usual next time.") }).css_classes(["caption", "sun-fg"]).wrap(true).justify(gtk::Justification::Center).margin_top(8).build());
+    todo.append(&adw::Clamp::builder().maximum_size(480).child(&awake_b).build());
+    todo.append(&gtk::Label::builder().label(if challenge > 0 { t("Solve a sum to skip this alarm. A repeating alarm rings as usual next time.") } else { t("Skips this alarm. A repeating alarm rings as usual next time.") }).css_classes(["caption", "sun-fg"]).wrap(true).justify(gtk::Justification::Center).margin_top(8).build());
+    col.append(&todo);
+    {
+        let (what, todo, top, time, gap) = (what.clone(), todo.clone(), top.clone(), time.clone(), gap.clone());
+        on_turn(&col, move |col, low| {
+            crate::ui::ringing::columns(col, &what, &gap, &todo, low);
+            top.set_visible(!low);
+            sun.set_visible(!(low && crate::ui::ringing::large()));
+            crate::ui::ringing::half(&time, low);
+        });
+    }
     page.append(&col);
     {
         // "Back" from the sum.

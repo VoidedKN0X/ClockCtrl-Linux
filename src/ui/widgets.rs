@@ -9,6 +9,62 @@ use gtk::glib;
 
 use crate::i18n::t;
 
+thread_local! {
+    static AFTER_PRESS: std::cell::RefCell<Vec<std::rc::Weak<dyn Fn()>>> = const { std::cell::RefCell::new(vec![]) };
+    static PRESSED: std::cell::Cell<Option<std::time::Instant>> = const { std::cell::Cell::new(None) };
+}
+
+/// Sees when a finger or a mouse button goes down on the window and up again, and takes nothing.
+pub fn watch_press(win: &impl IsA<gtk::Widget>) {
+    use gtk::gdk::EventType::*;
+    let c = gtk::EventControllerLegacy::new();
+    c.set_propagation_phase(gtk::PropagationPhase::Capture);
+    c.connect_event(|_, e| {
+        match e.event_type() {
+            ButtonPress | TouchBegin => PRESSED.set(Some(std::time::Instant::now())),
+            ButtonRelease | TouchEnd | TouchCancel => {
+                PRESSED.set(None);
+                draw_waiting();
+            }
+            _ => {}
+        }
+        glib::Propagation::Proceed
+    });
+    win.add_controller(c);
+}
+
+/// What waited for the finger, once the click itself is dealt with. (A switch slides over before it says so.)
+fn draw_waiting() {
+    glib::timeout_add_local_once(std::time::Duration::from_millis(300), || {
+        for draw in AFTER_PRESS.with(|l| l.take()) {
+            if let Some(draw) = draw.upgrade() {
+                after_press(&draw);
+            }
+        }
+    });
+}
+
+/// Runs `draw`, which makes a page's cards anew: now, or as soon as no finger is down.
+/// (The button under the finger would go with its card: that tap did nothing.)
+fn after_press(draw: &Rc<dyn Fn()>) {
+    // (A finger that never went up, as far as the window saw, doesn't hold the page for longer than 15 s.)
+    if !PRESSED.get().is_some_and(|t| t.elapsed().as_secs() < 15) {
+        return draw();
+    }
+    let draw = Rc::downgrade(draw);
+    AFTER_PRESS.with(|l| {
+        let mut l = l.borrow_mut();
+        if !l.iter().any(|d| d.ptr_eq(&draw)) {
+            l.push(draw);
+        }
+    });
+}
+
+/// `draw` as [after_press] runs it.
+pub fn gently(draw: Rc<dyn Fn()>) -> Rc<dyn Fn()> {
+    Rc::new(move || after_press(&draw))
+}
+
 /// The window `w` is in is covered by another app (or the screen is off): the compositor has
 /// stopped asking it for pictures.
 fn suspended(w: &gtk::Widget) -> bool {
@@ -103,6 +159,106 @@ pub fn vbox(spacing: i32) -> gtk::Box {
 
 pub fn hbox(spacing: i32) -> gtk::Box {
     gtk::Box::new(gtk::Orientation::Horizontal, spacing)
+}
+
+/// The width there is for `w`: its window's, or the screen's when the window has grown past it with its content
+/// (the ringing page). 0: not known yet.
+fn room_for(w: &impl IsA<gtk::Widget>) -> i32 {
+    let Some(root) = w.root() else { return 0 };
+    let screen = root.surface().and_then(|s| s.display().monitor_at_surface(&s)).map_or(0, |m| m.geometry().width());
+    if screen > 0 { root.width().min(screen) } else { root.width() }
+}
+
+/// Runs `f` with the width of `w`'s window each time `w` comes on screen, once that width is known.
+fn when_sized<W: IsA<gtk::Widget>>(w: &W, f: impl Fn(&W, i32) + 'static) {
+    let f = Rc::new(f);
+    w.connect_map(move |w| {
+        let f = f.clone();
+        // (Once more at the next frame: a style class that came or went just before counts from then on.)
+        let last = std::cell::Cell::new(false);
+        w.add_tick_callback(move |w, _| match room_for(w) {
+            0 => glib::ControlFlow::Continue,
+            width => {
+                f(w, width);
+                if last.replace(true) { glib::ControlFlow::Break } else { glib::ControlFlow::Continue }
+            }
+        });
+    });
+}
+
+/// Runs `f` now and each time the phone is turned: true when it lies on its side (a wide, low screen).
+pub fn on_turn<W: IsA<gtk::Widget>>(w: &W, f: impl Fn(&W, bool) + 'static) {
+    let Some(m) = WidgetExt::display(w).monitors().item(0).and_downcast::<gtk::gdk::Monitor>() else {
+        f(w, false);
+        return;
+    };
+    let weak = w.downgrade();
+    let turned = move |m: &gtk::gdk::Monitor| {
+        if let Some(w) = weak.upgrade() {
+            let g = m.geometry();
+            f(&w, g.width() > g.height() && g.height() < 560);
+        }
+    };
+    turned(&m);
+    let id = std::cell::Cell::new(Some(m.connect_geometry_notify(turned)));
+    w.connect_destroy(move |_| {
+        if let Some(id) = id.take() {
+            m.disconnect(id);
+        }
+    });
+}
+
+/// Under each other whatever the width (a page in columns, the phone on its side), or as [fit_row] finds.
+pub fn stack_row(row: &gtk::Box, stacked: bool) {
+    if stacked {
+        row.add_css_class("stacked");
+    } else {
+        row.remove_css_class("stacked");
+    }
+    again(row);
+}
+
+/// Hidden and shown again: what looks at the room there is ([fit_row], [fit_time]) looks again.
+pub fn again(w: &impl IsA<gtk::Widget>) {
+    w.set_visible(false);
+    w.set_visible(true);
+}
+
+/// The buttons of `row` go under each other when the window is too narrow for them side by side (large text,
+/// long words): the page was wider than the screen then. [outer]: the margins around the row, left and right together.
+pub fn fit_row(row: &gtk::Box, outer: i32) {
+    when_sized(row, move |r, width| {
+        r.set_orientation(gtk::Orientation::Horizontal);
+        if r.has_css_class("stacked") || r.measure(gtk::Orientation::Horizontal, -1).0 > width - outer {
+            r.set_orientation(gtk::Orientation::Vertical);
+        }
+    });
+}
+
+/// A big time gets smaller when the window is too narrow for it (large text). [outer]: as in [fit_row].
+pub fn fit_time(l: &gtk::Label, outer: i32) {
+    fn fit(l: &gtk::Label, room: i32) {
+        l.set_attributes(None);
+        let min = l.measure(gtk::Orientation::Horizontal, -1).0;
+        if min > room && room > 0 {
+            let small = gtk::pango::AttrList::new();
+            small.insert(gtk::pango::AttrFloat::new_scale(room as f64 / min as f64 * 0.97));
+            l.set_attributes(Some(&small));
+        }
+    }
+    // (On its side the ringing pages have two columns.)
+    let room = move |l: &gtk::Label, width: i32| if l.has_css_class("half") { width / 2 - outer } else { width - outer };
+    when_sized(l, move |l, width| fit(l, room(l, width)));
+    // (The digits are all as wide as each other, so only another number of them asks for a new look.)
+    let count = std::cell::Cell::new(l.label().chars().count());
+    l.connect_label_notify(move |l| {
+        if count.replace(l.label().chars().count()) != l.label().chars().count() {
+            let width = room_for(l);
+            if width > 0 {
+                fit(l, room(l, width));
+            }
+        }
+    });
 }
 
 /// A page's scrolling column, clamped to a readable width, with room for the tab bar.
@@ -217,10 +373,34 @@ pub fn flat(text: &str, on: impl Fn(&gtk::Button) + 'static) -> gtk::Button {
     b
 }
 
+/// The buttons of a question show their whole text, on two lines when it's long in large text.
+pub fn whole_buttons(w: &gtk::Widget) {
+    if let Some(l) = w.downcast_ref::<gtk::Button>().and_then(|b| b.child()).and_downcast::<gtk::Label>() {
+        l.set_ellipsize(gtk::pango::EllipsizeMode::None);
+        l.set_wrap(true);
+        l.set_justify(gtk::Justification::Center);
+        // (The dialog counts with one line: the room for a second one is asked for when its width is known.)
+        l.add_tick_callback(|l, _| {
+            if l.width() == 0 {
+                return gtk::glib::ControlFlow::Continue;
+            }
+            l.set_height_request(l.measure(gtk::Orientation::Vertical, l.width()).1);
+            gtk::glib::ControlFlow::Break
+        });
+        return;
+    }
+    let mut c = w.first_child();
+    while let Some(ch) = c {
+        whole_buttons(&ch);
+        c = ch.next_sibling();
+    }
+}
+
 /// A confirmation dialog (ConfirmDialog in Ui.kt).
 pub fn confirm(parent: &impl IsA<gtk::Widget>, title: &str, body: &str, confirm_label: &str, danger: bool, on: impl Fn() + 'static) {
     let d = adw::AlertDialog::new(Some(title), Some(body));
     d.add_responses(&[("cancel", t("Cancel")), ("ok", confirm_label)]);
+    d.connect_map(|d| whole_buttons(d.upcast_ref()));
     d.set_response_appearance("ok", if danger { adw::ResponseAppearance::Destructive } else { adw::ResponseAppearance::Suggested });
     d.set_default_response(Some("cancel"));
     d.connect_response(None, move |_, r| {
@@ -430,6 +610,7 @@ pub fn name_dialog(parent: &impl IsA<gtk::Widget>, title: &str, value: &str, max
     let e = gtk::Entry::builder().text(value).activates_default(true).max_length(max as i32).build();
     d.set_extra_child(Some(&e));
     d.add_responses(&[("cancel", t("Cancel")), ("ok", t("Save"))]);
+    d.connect_map(|d| whole_buttons(d.upcast_ref()));
     d.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
     d.set_default_response(Some("ok"));
     d.set_close_response("cancel");
