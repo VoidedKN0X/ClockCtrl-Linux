@@ -71,6 +71,9 @@ Part of the Ctrl series by VKNXWorks.
   under it (a rail on the left on wide screens), accent switches that tick, system fonts only. Dark or light follows Phosh's dark-style
   setting or is chosen (System, Light, Dark, Black); Reduce transparency makes the tab bar solid
   and blurs nothing
+- **Short vibrations** when you switch tabs, flip a switch or type your PIN; a firmer one after a
+  wrong PIN. They follow the phone's own feedback setting (feedbackd): on silent nothing vibrates.
+  The app has no switch of its own for them.
 - Hidden easter eggs: the clock at 13:37, and stopping the stopwatch at exactly 10.00 seconds
 
 ## Install
