@@ -4,6 +4,24 @@ What changed in each release of ClockCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.ClockCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.21 (2026-12-26)
+
+A ringing alarm can always be stopped. In very large text, a long word in the alarm's name made the page wider than the screen, so that "Dismiss" could lie outside it (seen at twice the text size). In large text the page with the sum fits: "OK", "Back" and "Snooze" were below the edge. With the phone on its side, the ringing page, the sum and the sunrise stand in columns, so nothing has to be scrolled to.
+
+A tap on an alarm at the moment the list was refreshed could do nothing; the list waits for your finger now. With a keyboard, the stopwatch no longer loses its place when you start, lap or pause.
+
+When a fingerprint is added to or removed from your phone, fingerprint unlock turns off, and the lock page says so.
+
+After this update, ClockCtrl asks for your PIN once if you unlock with a fingerprint.
+
+The fingerprint reader is given back when you leave ClockCtrl, and the question comes back by itself when you return. The page that asks for your PIN in Settings has a back button now, and when the lock comes on while your PIN is being checked, it stays on.
+
+Changing the PIN: when the app locked between your current and your new PIN and was opened with a fingerprint, it went on without asking for the current one. It starts again there now.
+
+A CSV file or a backup that can't be saved is said and leaves the older file as it was. A screen reader now says the name of the delete key on the PIN page, and the dots of a long PIN fit the screen in large text.
+
+Checked on a PC with the phone's system: the ringing page, the sum and what follows a wrong answer at 1x, 1.5x and 2x text in German, French and Dutch, upright and on its side, with a 60-character alarm name; the phone turned while it rings and while a sum is half typed; an alarm ringing over the settings and over an open question; an alarm's switch pressed for 10 seconds over a refresh. Checked on a Fairphone 6: the update from 1.0.20 with a PIN and a fingerprint, and an alarm over the lock with sound playing, once with Snooze and once with Dismiss. The fingerprint reader was a stand-in. Not tried: a real finger, waking the phone from sleep with this version, and vibration.
+
 ## v1.0.20 (2026-12-26)
 
 When the phone's sound service gets stuck in the middle of an alarm, ClockCtrl now notices it, tries another sound output and vibrates. This was only checked by an automatic test. ClockCtrl also says so when an alarm, a timer or a setting can't be saved, for example because the phone's storage is full: a line on the Alarms and Timer pages stays until it is saved, and tapping it tries again. Turning on fingerprint unlock asks for your PIN first. Tried on a Fairphone 6 with made-up alarms: an alarm that couldn't be saved and was saved with a tap afterwards, the update from 1.0.19 with a PIN, and the default alarm sound and a very short sound file with the phone's real sound service. Both sounds played for about 10 seconds, quietly, without a gap in the measurements; nobody listened to them. No vibration was felt or judged by anyone. The fingerprint part was tried with a stand-in reader, not with a real finger.
