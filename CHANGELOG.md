@@ -4,6 +4,10 @@ What changed in each release of ClockCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.ClockCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.20 (2026-12-26)
+
+When the phone's sound service gets stuck in the middle of an alarm, ClockCtrl now notices it, tries another sound output and vibrates. This was only checked by an automatic test. ClockCtrl also says so when an alarm, a timer or a setting can't be saved, for example because the phone's storage is full: a line on the Alarms and Timer pages stays until it is saved, and tapping it tries again. Turning on fingerprint unlock asks for your PIN first. Tried on a Fairphone 6 with made-up alarms: an alarm that couldn't be saved and was saved with a tap afterwards, the update from 1.0.19 with a PIN, and the default alarm sound and a very short sound file with the phone's real sound service. Both sounds played for about 10 seconds, quietly, without a gap in the measurements; nobody listened to them. No vibration was felt or judged by anyone. The fingerprint part was tried with a stand-in reader, not with a real finger.
+
 ## v1.0.19 (2026-12-25)
 
 ClockCtrl vibrates shortly when you tap a PIN key, turn a switch on or off or go to another tab, and a little stronger for a wrong PIN. It follows the phone's own feedback setting (full, quiet or silent) and makes no sound.

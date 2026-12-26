@@ -91,6 +91,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.20" date="2026-12-26">
+      <description>
+        <p>When the phone's sound service gets stuck in the middle of an alarm, ClockCtrl now notices it, tries another sound output and vibrates. This was only checked by an automatic test. ClockCtrl also says so when an alarm, a timer or a setting can't be saved, for example because the phone's storage is full: a line on the Alarms and Timer pages stays until it is saved, and tapping it tries again. Turning on fingerprint unlock asks for your PIN first. Tried on a Fairphone 6 with made-up alarms: an alarm that couldn't be saved and was saved with a tap afterwards, the update from 1.0.19 with a PIN, and the default alarm sound and a very short sound file with the phone's real sound service. Both sounds played for about 10 seconds, quietly, without a gap in the measurements; nobody listened to them. No vibration was felt or judged by anyone. The fingerprint part was tried with a stand-in reader, not with a real finger.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/ClockCtrl-Linux/releases/tag/v1.0.20</url>
+    </release>
     <release version="1.0.19" date="2026-12-25">
       <description>
         <p>ClockCtrl vibrates shortly when you tap a PIN key, turn a switch on or off or go to another tab, and a little stronger for a wrong PIN. It follows the phone's own feedback setting (full, quiet or silent) and makes no sound.</p>
