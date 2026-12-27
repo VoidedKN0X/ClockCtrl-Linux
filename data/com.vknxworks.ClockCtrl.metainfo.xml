@@ -91,6 +91,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.22" date="2026-12-27">
+      <description>
+        <p>When an alarm or timer rings, ClockCtrl asks the phone for full vibration strength now, in a pattern of three short beats and a long one, again and again for as long as it rings. Until now it was the phone's own alarm signal, at half that strength. Where the pattern can't be played, that signal is still used. On silent the phone refuses the stronger pattern, and ClockCtrl only vibrates (with that signal) when it is in the phone's list of apps that may; without it there is only the sound. This adds it and keeps the apps already in the list, once, without sudo: gsettings set org.sigxcpu.feedbackd allow-important "$(gsettings get org.sigxcpu.feedbackd allow-important | sed "/com.vknxworks.ClockCtrl/b;s/^.*\[\]$/['com.vknxworks.ClockCtrl']/;t;s/]$/, 'com.vknxworks.ClockCtrl']/")"</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/ClockCtrl-Linux/releases/tag/v1.0.22</url>
+    </release>
     <release version="1.0.21" date="2026-12-26">
       <description>
         <p>A ringing alarm can always be stopped. In very large text, a long word in the alarm's name made the page wider than the screen, so that "Dismiss" could lie outside it (seen at twice the text size). In large text the page with the sum fits: "OK", "Back" and "Snooze" were below the edge. With the phone on its side, the ringing page, the sum and the sunrise stand in columns, so nothing has to be scrolled to.</p>

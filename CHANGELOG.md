@@ -4,6 +4,14 @@ What changed in each release of ClockCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.ClockCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.22 (2026-12-27)
+
+When an alarm or timer rings, ClockCtrl asks the phone for full vibration strength now, in a pattern of three short beats and a long one, again and again for as long as it rings. Until now it was the phone's own alarm signal, at half that strength. Where the pattern can't be played, that signal is still used. On silent the phone refuses the stronger pattern, and ClockCtrl only vibrates (with that signal) when it is in the phone's list of apps that may; without it there is only the sound. This adds it and keeps the apps already in the list, once, without sudo: `gsettings set org.sigxcpu.feedbackd allow-important "$(gsettings get org.sigxcpu.feedbackd allow-important | sed "/com.vknxworks.ClockCtrl/b;s/^.*\[\]$/['com.vknxworks.ClockCtrl']/;t;s/]$/, 'com.vknxworks.ClockCtrl']/")"`
+
+When you turn on "Unlock with fingerprint" and leave Settings before you touch the reader, the question for your finger ends; before, it went on, and a later touch still turned it on.
+
+Checked on a PC with the phone's system: the vibration with a stand-in for the phone's feedback service, and the fingerprint with a stand-in reader. Checked on a Fairphone 6, in the log of its feedback service: an alarm after the update from the previous version plays the pattern again and again until Snooze is tapped, and your alarms and PIN are kept; on silent a timer vibrates for as long as it rings when ClockCtrl is in the list, and not at all when it isn't. Not tried: nobody has felt the difference yet, and the phone's motion sensor couldn't measure one; a real finger, a screen reader.
+
 ## v1.0.21 (2026-12-26)
 
 A ringing alarm can always be stopped. In very large text, a long word in the alarm's name made the page wider than the screen, so that "Dismiss" could lie outside it (seen at twice the text size). In large text the page with the sum fits: "OK", "Back" and "Snooze" were below the edge. With the phone on its side, the ringing page, the sum and the sunrise stand in columns, so nothing has to be scrolled to.
