@@ -365,7 +365,8 @@ fn privacy_group(win: &Window, col: &gtk::Box, s: &settings::Settings) {
                     w.toast(t("Touch the fingerprint sensor"));
                     rt::spawn_local(async move {
                         let front = w.widget().clone();
-                        let matched = fprint::ask(None, || lock::locks() == at && front.is_active()).await == fprint::Answer::Match;
+                        let stays = crate::ui::lock::page_stays(&w);
+                        let matched = fprint::ask(None, || lock::locks() == at && front.is_active() && stays()).await == fprint::Answer::Match;
                         let fingers = if matched { fprint::fingers().await } else { None };
                         let ok = lock::locks() == at && rt::run(lock::enable_fingerprint(fingers)).await;
                         if lock::locks() != at {

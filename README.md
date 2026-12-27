@@ -74,7 +74,21 @@ Part of the Ctrl series by VKNXWorks.
 - **Short vibrations** when you switch tabs, flip a switch or type your PIN; a firmer one after a
   wrong PIN. They follow the phone's own feedback setting (feedbackd): on silent nothing vibrates.
   The app has no switch of its own for them.
+- **Strong vibration for alarms and timers:** a pattern of its own (three short beats and a long one) for which
+  ClockCtrl asks the phone for full strength, for as long as it rings. On silent the phone refuses it:
+  see [Vibrating on silent](#vibrating-on-silent)
 - Hidden easter eggs: the clock at 13:37, and stopping the stopwatch at exactly 10.00 seconds
+
+## Vibrating on silent
+
+With the phone on silent, alarms and timers play their sound but only vibrate when ClockCtrl is in the phone's
+list of apps that may do that (feedbackd's `allow-important`). Then it's the phone's own alarm vibration,
+not the stronger pattern. This adds ClockCtrl and keeps the apps that are already in the list (run it
+as yourself, without `sudo`):
+
+```sh
+gsettings set org.sigxcpu.feedbackd allow-important "$(gsettings get org.sigxcpu.feedbackd allow-important | sed "/com.vknxworks.ClockCtrl/b;s/^.*\[\]$/['com.vknxworks.ClockCtrl']/;t;s/]$/, 'com.vknxworks.ClockCtrl']/")"
+```
 
 ## Install
 

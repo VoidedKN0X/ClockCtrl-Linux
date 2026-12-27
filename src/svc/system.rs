@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use gtk::gio;
 use gtk::prelude::*;
 
-use crate::svc::feedback::Signal;
+use crate::svc::vibrate::Vibration;
 
 const LOGIN1: &str = "org.freedesktop.login1";
 
@@ -279,12 +279,14 @@ fn a_program_that_hangs_is_not_waited_for() {
 // ---------- Vibration (feedbackd) ----------
 
 thread_local! {
-    static VIBRATING: RefCell<Option<Signal>> = const { RefCell::new(None) };
+    static VIBRATING: RefCell<Option<Vibration>> = const { RefCell::new(None) };
 }
 
-/// The alarm vibration until [stop_vibration], or [seconds] (feedbackd's alarm-clock-elapsed, vibration only).
+/// The alarm vibration until [stop_vibration], or [seconds].
 pub fn start_vibration(seconds: i32) {
-    let s = Signal::start(crate::APP_ID, "alarm-clock-elapsed", &[("profile", "quiet".to_variant()), ("important", true.to_variant())], seconds);
+    // The old one ends first: feedbackd ends whatever pattern runs.
+    stop_vibration();
+    let s = Vibration::start(seconds);
     VIBRATING.with(|v| v.replace(Some(s)));
 }
 
