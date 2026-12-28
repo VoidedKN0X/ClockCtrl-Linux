@@ -4,6 +4,10 @@ What changed in each release of ClockCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.ClockCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.23 (2026-12-28)
+
+**Fixed: ClockCtrl starts with the phone every time, so your alarms ring.** In rare cases ClockCtrl didn't start with the phone, and then no alarm rang until you opened it. This was found in tests on a PC and not seen on a phone; it can't happen any more. Your app lock's PIN is kept more carefully: when the phone's storage is full or its keyring doesn't take a new PIN, ClockCtrl says so and your old PIN keeps working, and your PIN stays when the phone's keyring service, gnome-keyring, is replaced by its successor oo7. With the phone on its side the fourth tab is on the screen, and in large text the pages "You", "Alarms" and "Timer" are no longer wider than the screen. Tested on a PC with the phone's system: 100 starts in the background, the change of keyring service, a full storage, "Forgot PIN?" and a stopwatch with 20 laps. On a Fairphone 6: the update from 1.0.22 with a PIN, and an alarm set before the update rang after it. Not tried: a real finger, and turning the phone itself.
+
 ## v1.0.22 (2026-12-27)
 
 When an alarm or timer rings, ClockCtrl asks the phone for full vibration strength now, in a pattern of three short beats and a long one, again and again for as long as it rings. Until now it was the phone's own alarm signal, at half that strength. Where the pattern can't be played, that signal is still used. On silent the phone refuses the stronger pattern, and ClockCtrl only vibrates (with that signal) when it is in the phone's list of apps that may; without it there is only the sound. This adds it and keeps the apps already in the list, once, without sudo: `gsettings set org.sigxcpu.feedbackd allow-important "$(gsettings get org.sigxcpu.feedbackd allow-important | sed "/com.vknxworks.ClockCtrl/b;s/^.*\[\]$/['com.vknxworks.ClockCtrl']/;t;s/]$/, 'com.vknxworks.ClockCtrl']/")"`
