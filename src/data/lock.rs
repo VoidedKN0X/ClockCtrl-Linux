@@ -9,7 +9,6 @@
 //! - Wrong PINs: after 5 tries a wait of 30 seconds, doubling up to 15 minutes. The wait is measured
 //!   on the monotonic clock and survives restarting the app or the phone.
 
-use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
@@ -45,10 +44,6 @@ fn boot_id() -> String {
     std::fs::read_to_string("/proc/sys/kernel/random/boot_id").unwrap_or_default().trim().to_string()
 }
 
-fn attrs(kind: &str) -> HashMap<&'static str, String> {
-    HashMap::from([("application", "com.vknxworks.ClockCtrl".to_string()), ("kind", kind.to_string())])
-}
-
 /// What the keyring said: the secret, no such item, or no answer (locked, not running).
 enum Found {
     Item(Vec<u8>),
@@ -61,19 +56,10 @@ enum Found {
 const KEYRING_WAIT: std::time::Duration = std::time::Duration::from_secs(15);
 
 async fn kr_find(kind: &str) -> Found {
-    tokio::time::timeout(KEYRING_WAIT, kr_find_now(kind)).await.unwrap_or(Found::Error)
-}
-
-async fn kr_find_now(kind: &str) -> Found {
-    let Ok(kr) = oo7::Keyring::new().await else { return Found::Error };
-    if kr.unlock().await.is_err() {
-        return Found::Error;
-    }
-    let Ok(items) = kr.search_items(&attrs(kind)).await else { return Found::Error };
-    let Some(item) = items.first() else { return Found::None };
-    match item.secret().await {
-        Ok(s) => Found::Item(s.to_vec()),
-        Err(_) => Found::Error,
+    match tokio::time::timeout(KEYRING_WAIT, guard::keyring(crate::APP_ID, kind, guard::Secret::Get)).await {
+        Ok(Ok(Some(v))) => Found::Item(v),
+        Ok(Ok(None)) => Found::None,
+        _ => Found::Error,
     }
 }
 
@@ -85,21 +71,12 @@ async fn kr_get(kind: &str) -> Option<Vec<u8>> {
 }
 
 async fn kr_put(kind: &str, label: &str, value: Vec<u8>) -> bool {
-    let put = async {
-        let Ok(kr) = oo7::Keyring::new().await else { return false };
-        kr.unlock().await.ok();
-        kr.create_item(label, &attrs(kind), value, true).await.is_ok()
-    };
-    tokio::time::timeout(KEYRING_WAIT, put).await.unwrap_or(false)
+    let put = guard::keyring(crate::APP_ID, kind, guard::Secret::Put { label: label.to_string(), value });
+    tokio::time::timeout(KEYRING_WAIT, put).await.is_ok_and(|r| r.is_ok())
 }
 
 async fn kr_delete(kind: &str) {
-    let delete = async {
-        if let Ok(kr) = oo7::Keyring::new().await {
-            let _ = kr.delete(&attrs(kind)).await;
-        }
-    };
-    let _ = tokio::time::timeout(KEYRING_WAIT, delete).await;
+    let _ = tokio::time::timeout(KEYRING_WAIT, guard::keyring(crate::APP_ID, kind, guard::Secret::Delete)).await;
 }
 
 fn aes_seal(key: &[u8; 32], plain: &[u8]) -> Vec<u8> {
@@ -309,6 +286,7 @@ pub fn too_easy(pin: &str) -> bool {
 }
 
 async fn store_pin(pin: &str, key: &[u8; 32]) -> bool {
+    PIN_UNCLEAR.store(false, Ordering::SeqCst);
     let mut salt = [0u8; 16];
     rand::thread_rng().fill_bytes(&mut salt);
     let p = pin.to_string();
@@ -317,7 +295,18 @@ async fn store_pin(pin: &str, key: &[u8; 32]) -> bool {
     let wrapped = aes_seal(&k, key);
     guard::wipe(&mut k);
     let file = VaultFile { salt: b64().encode(salt), wrapped: b64().encode(wrapped), pin_len: pin.len(), v: WITH_PEPPER };
-    kr_put("vault", "ClockCtrl app lock", serde_json::to_vec(&file).unwrap_or_default()).await
+    let bytes = serde_json::to_vec(&file).unwrap_or_default();
+    guard::ask_again();
+    let saved = guard::keyring_save(crate::APP_ID, "vault", None, "ClockCtrl app lock", bytes, KEYRING_WAIT).await;
+    PIN_UNCLEAR.store(saved == guard::Saved::Unclear, Ordering::SeqCst);
+    saved == guard::Saved::Yes
+}
+
+/// The last new PIN: the keyring didn't say what came of it, so the old one or the new one may hold.
+static PIN_UNCLEAR: AtomicBool = AtomicBool::new(false);
+
+pub fn pin_unclear() -> bool {
+    PIN_UNCLEAR.load(Ordering::SeqCst)
 }
 
 /// Turns the app lock on with [pin].
@@ -520,6 +509,7 @@ pub fn lockout_remaining() -> i64 {
 /// Fingerprint unlock on for exactly these `fingers`: a copy of the vault key for fprintd to release. Without an answer
 /// about the fingers it stays off (an empty list would turn it off at the next lock).
 pub async fn enable_fingerprint(fingers: Option<String>) -> bool {
+    guard::ask_again();
     let Some(fingers) = fingers.filter(|f| !f.is_empty()) else { return false };
     let Some(key) = *KEY.lock().unwrap() else { return false };
     if !kr_put("vault-bio", "ClockCtrl fingerprint unlock", key.to_vec()).await {
@@ -536,12 +526,14 @@ pub fn note_fingers(fingers: &str) {
 }
 
 pub async fn disable_fingerprint() {
+    guard::ask_again();
     kr_delete("vault-bio").await;
     FILE.change(|s| (s.fingerprint, s.fingers) = (false, String::new()));
 }
 
 /// After fprintd matched: opens the vault with the fingerprint copy.
 pub async fn unlock_with_fingerprint() -> bool {
+    guard::ask_again();
     if pin_required() || lockout_remaining() > 0 {
         return false;
     }
