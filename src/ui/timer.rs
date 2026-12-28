@@ -207,6 +207,7 @@ fn input(on_start: Rc<dyn Fn(i64)>) -> gtk::Widget {
     }
     let back = gtk::Button::builder().icon_name("clockctrl-backspace-symbolic").tooltip_text(t("Delete digit")).css_classes(["square-button", "small"]).valign(gtk::Align::End).margin_bottom(6).build();
     readout.append(&back);
+    fit_readout(&readout, &parts);
     col.append(&readout);
     let start = gtk::Button::builder().child(&adw::ButtonContent::builder().icon_name("media-playback-start-symbolic").label(t("Start")).build()).css_classes(["accent-button"]).build();
     let show: Rc<dyn Fn()> = {
@@ -244,7 +245,8 @@ fn input(on_start: Rc<dyn Fn(i64)>) -> gtk::Widget {
     }
     // Sharing the row (Android's weight(1f)); not homogeneous, which made it five times the widest
     // chip ("30 Min" at 1.25 text size: wider than the phone).
-    let presets = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(8).build();
+    // In large text on more than one line.
+    let presets = adw::WrapBox::builder().child_spacing(8).line_spacing(8).justify(adw::JustifyMode::Fill).justify_last_line(true).build();
     for m in [1, 3, 5, 10, 30] {
         let b = gtk::Button::builder().label(f("{n} min", &[("n", &m)])).css_classes(["preset-chip"]).hexpand(true).build();
         let s = on_start.clone();
@@ -280,6 +282,35 @@ fn input(on_start: Rc<dyn Fn(i64)>) -> gtk::Widget {
     let sc = scrolled(&col);
     sc.add_css_class("tab-content");
     sc.upcast()
+}
+
+/// Large text: the digits get smaller until the whole line is as wide as the screen at most (the page was wider then).
+fn fit_readout(readout: &gtk::Box, parts: &[gtk::Label]) {
+    let parts = parts.to_vec();
+    readout.connect_map(move |r| {
+        let parts = parts.clone();
+        r.add_tick_callback(move |r, _| {
+            let Some(root) = r.root().filter(|w| w.width() > 0) else { return gtk::glib::ControlFlow::Continue };
+            let screen = root.surface().and_then(|s| s.display().monitor_at_surface(&s)).map_or(0, |m| m.geometry().width());
+            let room = if screen > 0 { root.width().min(screen) } else { root.width() } - 24;
+            let wide = |w: &gtk::Widget| w.measure(gtk::Orientation::Horizontal, -1).0;
+            let mut scale = 1.0;
+            parts.iter().for_each(|p| p.set_attributes(None));
+            // (More than once: the space between the digits doesn't get smaller with them.)
+            for _ in 0..4 {
+                let (all, digits) = (wide(r.upcast_ref()), parts.iter().map(|p| wide(p.upcast_ref())).sum::<i32>());
+                let left = room - (all - digits);
+                if all <= room || left <= 0 || digits <= 0 {
+                    break;
+                }
+                scale *= f64::from(left) / f64::from(digits) * 0.97;
+                let small = gtk::pango::AttrList::new();
+                small.insert(gtk::pango::AttrFloat::new_scale(scale));
+                parts.iter().for_each(|p| p.set_attributes(Some(&small)));
+            }
+            gtk::glib::ControlFlow::Break
+        });
+    });
 }
 
 fn total(digits: &str) -> i64 {
