@@ -168,7 +168,9 @@ pub fn view(win: &Window) -> gtk::Widget {
         sw.running()
     });
     kick.replace(Some(ticker));
-    root.upcast()
+    // (A low window, a phone on its side: the whole page scrolls, or the laps had no room.)
+    sc.set_min_content_height(110);
+    gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).child(&root).build().upcast()
 }
 
 fn save_csv(win: &Window, splits: Vec<i64>) {

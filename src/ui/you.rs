@@ -68,7 +68,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     card.set_margin_top(10);
     card.set_margin_bottom(14);
     card.set_margin_start(8);
-    let tile = gtk::Box::builder().css_classes(["avatar-tile"]).build();
+    let tile = gtk::Box::builder().css_classes(["avatar-tile"]).valign(gtk::Align::Center).hexpand(false).build();
     let i = icon("clockctrl-phone-symbolic", 30, &[]);
     i.set_hexpand(true);
     tile.append(&i);
@@ -103,7 +103,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     foot.append(&wide_button("clockctrl-heart-symbolic", t("Support ClockCtrl"), true, move || open_uri(w.widget(), SPONSOR_URL)));
     let badges = gtk::Label::builder().label(t("Google-free · Telemetry-free · arm64").to_uppercase()).justify(gtk::Justification::Center).wrap(true).css_classes(["footer-badges"]).build();
     foot.append(&badges);
-    foot.append(&gtk::Label::builder().label(f("ClockCtrl {version} · VKNXWorks", &[("version", &env!("CARGO_PKG_VERSION"))])).css_classes(["mono", "dim-label"]).build());
+    foot.append(&gtk::Label::builder().label(f("ClockCtrl {version} · VKNXWorks", &[("version", &env!("CARGO_PKG_VERSION"))])).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).css_classes(["mono", "dim-label"]).build());
     col.append(&foot);
 
     // A close button and a mono PROFILE label, like every Ctrl app's profile page.

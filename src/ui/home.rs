@@ -100,6 +100,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     let stack = adw::ViewStack::new();
     // As wide as the tab on screen, not as the widest one: at large text a hidden tab made every page too wide.
     stack.set_hhomogeneous(false);
+    stack.set_vhomogeneous(false);
     let tabs: [(&'static str, &'static str, &'static str); 4] = [
         ("alarms", t("Alarms"), "alarm-symbolic"),
         ("clock", t("Clock"), "clockctrl-public-symbolic"),
