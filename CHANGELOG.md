@@ -4,6 +4,10 @@ What changed in each release of ClockCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.ClockCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.25 (2026-12-29)
+
+an alarm or a finished timer can be answered on the phone's lock screen, without unlocking: the notification now has its Snooze, Dismiss, Stop and +1 min buttons there, and the phone stays locked. An alarm with a sum only offers Snooze. While something rings, ClockCtrl asks the phone's motor for its full strength instead of the usual three quarters. "Forgot PIN?" no longer resets anything when the app was unlocked while the phone's password prompt was open, and says so when you closed that prompt. A connected keyboard goes on typing the PIN after such a prompt.
+
 ## v1.0.24 (2026-12-29)
 
 **Fixed: with the phone on its side, laps stay clear of the tab bar and what you type stays in sight.** The stopwatch's laps ran under the tab bar in large text. When the keyboard is open and little room is left, the page now scrolls to the field you type in, also after a turn of the screen, and nothing breaks when only a narrow strip of the window is left. Tested on a PC with the phone's system, at normal and twice the text size: all of this, 100 starts in a row, and an alarm with the app lock on: it rings over the lock, "Dismiss" and "Snooze" work without the PIN, a snoozed alarm rings again after ten minutes, and the app stays locked behind it. On a Fairphone 6: the update from 1.0.23 with a PIN; an alarm set before the update rang over the lock after it, and the stopwatch kept its laps. Not tried: a real finger, and turning the phone itself.
