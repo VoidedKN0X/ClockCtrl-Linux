@@ -34,6 +34,7 @@ pub fn present() {
             // It shows over the app lock too.
             let w = crate::ui::cover::own(|| adw::ApplicationWindow::builder().application(&app).title(t("Alarm")).default_width(400).default_height(800).build());
             crate::ui::calm::dialogs(&w);
+            crate::ui::inview::pages(&w);
             w.add_css_class("ringing-window");
             let keys = gtk::EventControllerKey::new();
             keys.set_propagation_phase(gtk::PropagationPhase::Capture);

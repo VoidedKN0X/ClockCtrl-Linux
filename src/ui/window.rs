@@ -42,10 +42,11 @@ impl Window {
         toasts.set_child(Some(&nav));
         let layer = gtk::Overlay::new();
         layer.set_child(Some(&toasts));
-        let win = adw::ApplicationWindow::builder().application(app).title("ClockCtrl").default_width(400).default_height(800).width_request(360).height_request(140).build();
+        let win = adw::ApplicationWindow::builder().application(app).title("ClockCtrl").default_width(400).default_height(800).width_request(360).height_request(120).build();
         // As one of the lock's own: an alarm that already rings must not be hidden by a lock that comes later.
         crate::ui::cover::own(|| crate::ui::cover::install(&win, &layer));
         crate::ui::calm::dialogs(&win);
+        crate::ui::inview::pages(&win);
         crate::ui::widgets::watch_press(&win);
         // Closed screens and dialogs are freed (release.rs).
         crate::ui::release::watch(&win, &nav);

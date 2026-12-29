@@ -169,19 +169,16 @@ fn room_for(w: &impl IsA<gtk::Widget>) -> i32 {
     if screen > 0 { root.width().min(screen) } else { root.width() }
 }
 
-/// Runs `f` with the width of `w`'s window each time `w` comes on screen, once that width is known.
-fn when_sized<W: IsA<gtk::Widget>>(w: &W, f: impl Fn(&W, i32) + 'static) {
+/// Runs `f` with the width of `w`'s window each time `w` comes on screen or the window's width changes (fit.rs).
+pub fn when_sized<W: IsA<gtk::Widget>>(w: &W, f: impl Fn(&W, i32) + 'static) {
     let f = Rc::new(f);
-    w.connect_map(move |w| {
-        let f = f.clone();
+    crate::ui::fit::when_sized(w, move |w, width| {
+        f(w, width);
         // (Once more at the next frame: a style class that came or went just before counts from then on.)
-        let last = std::cell::Cell::new(false);
-        w.add_tick_callback(move |w, _| match room_for(w) {
-            0 => glib::ControlFlow::Continue,
-            width => {
-                f(w, width);
-                if last.replace(true) { glib::ControlFlow::Break } else { glib::ControlFlow::Continue }
-            }
+        let f = f.clone();
+        w.add_tick_callback(move |w, _| {
+            f(w, width);
+            glib::ControlFlow::Break
         });
     });
 }

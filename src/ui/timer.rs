@@ -287,29 +287,23 @@ fn input(on_start: Rc<dyn Fn(i64)>) -> gtk::Widget {
 /// Large text: the digits get smaller until the whole line is as wide as the screen at most (the page was wider then).
 fn fit_readout(readout: &gtk::Box, parts: &[gtk::Label]) {
     let parts = parts.to_vec();
-    readout.connect_map(move |r| {
-        let parts = parts.clone();
-        r.add_tick_callback(move |r, _| {
-            let Some(root) = r.root().filter(|w| w.width() > 0) else { return gtk::glib::ControlFlow::Continue };
-            let screen = root.surface().and_then(|s| s.display().monitor_at_surface(&s)).map_or(0, |m| m.geometry().width());
-            let room = if screen > 0 { root.width().min(screen) } else { root.width() } - 24;
-            let wide = |w: &gtk::Widget| w.measure(gtk::Orientation::Horizontal, -1).0;
-            let mut scale = 1.0;
-            parts.iter().for_each(|p| p.set_attributes(None));
-            // (More than once: the space between the digits doesn't get smaller with them.)
-            for _ in 0..4 {
-                let (all, digits) = (wide(r.upcast_ref()), parts.iter().map(|p| wide(p.upcast_ref())).sum::<i32>());
-                let left = room - (all - digits);
-                if all <= room || left <= 0 || digits <= 0 {
-                    break;
-                }
-                scale *= f64::from(left) / f64::from(digits) * 0.97;
-                let small = gtk::pango::AttrList::new();
-                small.insert(gtk::pango::AttrFloat::new_scale(scale));
-                parts.iter().for_each(|p| p.set_attributes(Some(&small)));
+    crate::ui::fit::when_sized(readout, move |r, width| {
+        let room = width - 24;
+        let wide = |w: &gtk::Widget| w.measure(gtk::Orientation::Horizontal, -1).0;
+        let mut scale = 1.0;
+        parts.iter().for_each(|p| p.set_attributes(None));
+        // (More than once: the space between the digits doesn't get smaller with them.)
+        for _ in 0..4 {
+            let (all, digits) = (wide(r.upcast_ref()), parts.iter().map(|p| wide(p.upcast_ref())).sum::<i32>());
+            let left = room - (all - digits);
+            if all <= room || left <= 0 || digits <= 0 {
+                break;
             }
-            gtk::glib::ControlFlow::Break
-        });
+            scale *= f64::from(left) / f64::from(digits) * 0.97;
+            let small = gtk::pango::AttrList::new();
+            small.insert(gtk::pango::AttrFloat::new_scale(scale));
+            parts.iter().for_each(|p| p.set_attributes(Some(&small)));
+        }
     });
 }
 
