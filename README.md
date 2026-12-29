@@ -64,7 +64,7 @@ Part of the Ctrl series by VKNXWorks.
   own settings after you confirm with your phone's password, and keeps your alarms
 - **English, Dutch, French and German**, following the phone's language; 24 or 12 hours following the
   phone's clock setting; the week starting on the phone's day, Monday, Saturday or Sunday
-- **Ctrl Tonal look**, shared by every Ctrl app (as in ClockCtrl 0.12 for Android): every screen in deep
+- **Ctrl Tonal look**, shared by every Ctrl app (as in ClockCtrl for Android): every screen in deep
   tones of one colour (soft light ones in light mode), worked out from the phone's accent colour with
   "Colour from wallpaper" (on by default) or from ClockCtrl's own teal; cards as solid rounded blocks,
   the Pulse ring around the time on the Clock tab, a floating pill tab bar over a blur of what scrolls
