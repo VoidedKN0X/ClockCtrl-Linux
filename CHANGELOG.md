@@ -4,6 +4,10 @@ What changed in each release of ClockCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.ClockCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.24 (2026-12-29)
+
+**Fixed: with the phone on its side, laps stay clear of the tab bar and what you type stays in sight.** The stopwatch's laps ran under the tab bar in large text. When the keyboard is open and little room is left, the page now scrolls to the field you type in, also after a turn of the screen, and nothing breaks when only a narrow strip of the window is left. Tested on a PC with the phone's system, at normal and twice the text size: all of this, 100 starts in a row, and an alarm with the app lock on: it rings over the lock, "Dismiss" and "Snooze" work without the PIN, a snoozed alarm rings again after ten minutes, and the app stays locked behind it. On a Fairphone 6: the update from 1.0.23 with a PIN; an alarm set before the update rang over the lock after it, and the stopwatch kept its laps. Not tried: a real finger, and turning the phone itself.
+
 ## v1.0.23 (2026-12-28)
 
 **Fixed: ClockCtrl starts with the phone every time, so your alarms ring.** In rare cases ClockCtrl didn't start with the phone, and then no alarm rang until you opened it. This was found in tests on a PC and not seen on a phone; it can't happen any more. Your app lock's PIN is kept more carefully: when the phone's storage is full or its keyring doesn't take a new PIN, ClockCtrl says so and your old PIN keeps working, and your PIN stays when the phone's keyring service, gnome-keyring, is replaced by its successor oo7. With the phone on its side the fourth tab is on the screen, and in large text the pages "You", "Alarms" and "Timer" are no longer wider than the screen. Tested on a PC with the phone's system: 100 starts in the background, the change of keyring service, a full storage, "Forgot PIN?" and a stopwatch with 20 laps. On a Fairphone 6: the update from 1.0.22 with a PIN, and an alarm set before the update rang after it. Not tried: a real finger, and turning the phone itself.
