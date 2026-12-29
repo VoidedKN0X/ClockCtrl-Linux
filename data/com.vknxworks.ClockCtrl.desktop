@@ -17,6 +17,7 @@ Keywords=Alarm;Timer;Stopwatch;World;Time;Zone;Snooze;Wake;Sunrise;
 StartupNotify=true
 SingleMainWindow=true
 X-Purism-FormFactor=Workstation;Mobile;
+X-Phosh-Lockscreen-Actions=app.snooze;app.dismiss;app.timer-stop;app.timer-add-minute;
 Actions=new-alarm;alarms;timer;stopwatch;
 
 [Desktop Action new-alarm]

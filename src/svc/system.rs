@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 use gtk::gio;
 use gtk::prelude::*;
 
+use crate::svc::motor;
 use crate::svc::vibrate::Vibration;
 
 const LOGIN1: &str = "org.freedesktop.login1";
@@ -279,15 +280,16 @@ fn a_program_that_hangs_is_not_waited_for() {
 // ---------- Vibration (feedbackd) ----------
 
 thread_local! {
-    static VIBRATING: RefCell<Option<Vibration>> = const { RefCell::new(None) };
+    static VIBRATING: RefCell<Option<(Vibration, Option<motor::Full>)>> = const { RefCell::new(None) };
 }
 
-/// The alarm vibration until [stop_vibration], or [seconds].
+/// The alarm vibration until [stop_vibration], or [seconds], with the motor at 100 %.
 pub fn start_vibration(seconds: i32) {
     // The old one ends first: feedbackd ends whatever pattern runs.
     stop_vibration();
+    let full = motor::Full::start();
     let s = Vibration::start(seconds);
-    VIBRATING.with(|v| v.replace(Some(s)));
+    VIBRATING.with(|v| v.replace(Some((s, full))));
 }
 
 pub fn stop_vibration() {

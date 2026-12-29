@@ -137,6 +137,9 @@ fn main() -> glib::ExitCode {
         // A clock app keeps running: alarms must ring with the window closed ("Run in the
         // background", on by default).
         set_background(s.run_in_background);
+        if data::paths::test_dir().is_none() {
+            svc::motor::rest();
+        }
         svc::sched::init();
         if let Ok(secs) = crate::test_env("CLOCKCTRL_QUIT_AFTER").map(|s| s.parse::<u32>().unwrap_or(30)) {
             let a = app.clone();
@@ -145,6 +148,8 @@ fn main() -> glib::ExitCode {
     });
     app.connect_shutdown(|_| {
         svc::notify::withdraw_all();
+        // (Closed while it rings: the motor gets its usual strength back.)
+        svc::system::stop_vibration();
         svc::system::restore_volume_now();
     });
     app.connect_command_line(command_line);
@@ -352,7 +357,7 @@ fn install_actions(app: &adw::Application) {
     add("snooze", None, Box::new(|_| svc::ring::snooze()));
     add("dismiss", None, Box::new(|_| dismiss_from_outside()));
     add("timer-stop", Some(glib::VariantTy::INT32), Box::new(move |p| svc::ring::stop_timer(i32_of(p))));
-    for (name, f) in [("timer-add-minute", svc::ops::add_minute as fn(i32)), ("timer-pause", svc::ops::pause_timer), ("timer-resume", svc::ops::resume_timer), ("timer-reset", svc::ops::reset_timer), ("snooze-cancel", svc::ops::cancel_snooze)] {
+    for (name, f) in [("timer-add-minute", svc::ops::add_minute as fn(i32)), ("timer-pause", svc::ops::pause_timer), ("timer-resume", svc::ops::resume_timer), ("timer-reset", svc::ops::reset_timer), ("cancel-snooze", svc::ops::cancel_snooze)] {
         add(name, Some(glib::VariantTy::INT32), Box::new(move |p| {
             if let Some(id) = i32_of(p) {
                 f(id);

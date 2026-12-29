@@ -152,19 +152,32 @@ fn pad(title: &str, on_submit: Rc<dyn Fn(String)>, fingerprint: Option<Rc<dyn Fn
     }
     // A hardware keyboard works too.
     let keys = gtk::EventControllerKey::new();
+    // (Before the button that has the focus: Enter typed that digit instead of giving the PIN.)
+    keys.set_propagation_phase(gtk::PropagationPhase::Capture);
     let (p2, s) = (p.clone(), on_submit);
     keys.connect_key_pressed(move |_, key, _, _| {
+        // (Off while a PIN is checked and after too many tries, as the buttons are.)
+        let on = p2.ok.is_sensitive();
         if let Some(c) = key.to_unicode().filter(|c| c.is_ascii_digit()) {
-            if p2.pin.borrow().len() < PIN_MAX {
+            if on && p2.pin.borrow().len() < PIN_MAX {
                 p2.pin.borrow_mut().push(c);
                 p2.show_pin();
+                // (After "Forgot PIN?" and Cancel that button has the focus: Enter is for the PIN again.)
+                if p2.bottom.focus_child().is_some() {
+                    p2.root.grab_focus();
+                }
             }
         } else if key == gtk::gdk::Key::BackSpace {
-            p2.pin.borrow_mut().pop();
-            p2.show_pin();
+            if on {
+                p2.pin.borrow_mut().pop();
+                p2.show_pin();
+            }
         } else if key == gtk::gdk::Key::Return || key == gtk::gdk::Key::KP_Enter {
+            if p2.finger.has_focus() || p2.bottom.focus_child().is_some() {
+                return glib::Propagation::Proceed;
+            }
             let pin = p2.pin.borrow().clone();
-            if pin.len() >= PIN_MIN {
+            if on && pin.len() >= PIN_MIN {
                 s(pin);
             }
         } else {
@@ -174,8 +187,34 @@ fn pad(title: &str, on_submit: Rc<dyn Fn(String)>, fingerprint: Option<Rc<dyn Fn
     });
     p.root.add_controller(keys);
     p.root.set_focusable(true);
+    keep_keys(&p.root);
     p.show_pin();
     p
+}
+
+/// A hardware keyboard goes on typing here when nothing has the focus any more: a button that can't be pressed for a while
+/// loses it, and what opens under the lock can take it away.
+fn keep_keys(root: &gtk::Box) {
+    let watched: Rc<Cell<Option<(gtk::Window, glib::SignalHandlerId)>>> = Rc::default();
+    let w2 = watched.clone();
+    root.connect_map(move |root| {
+        let Some(win) = root.root().and_downcast::<gtk::Window>() else { return };
+        let root = root.downgrade();
+        let id = win.connect_focus_widget_notify(move |_| {
+            let root = root.clone();
+            glib::idle_add_local_once(move || {
+                if let Some(root) = root.upgrade().filter(|r| r.is_mapped() && r.root().is_some_and(|w| w.focus().is_none())) {
+                    root.grab_focus();
+                }
+            });
+        });
+        w2.set(Some((win, id)));
+    });
+    root.connect_unmap(move |_| {
+        if let Some((win, id)) = watched.take() {
+            win.disconnect(id);
+        }
+    });
 }
 
 fn lockout_ticker(p: &Rc<Pad>) {
@@ -401,6 +440,24 @@ pub fn lock_screen(win: &Window) {
     }
 }
 
+/// "Forgot PIN?" erases only for the phone's owner: asks for the phone's own password (its polkit prompt). False: nothing
+/// may be erased. It was refused or closed, the phone can't ask, or the app was unlocked meanwhile.
+async fn owner_agrees(win: &Window, pad: &Pad) -> bool {
+    pad.set_enabled(false);
+    pad.set_message(t("Confirm with your phone's password"), false);
+    let at = lock::locks();
+    let yes = crate::data::guard::phone_password().await;
+    pad.set_enabled(lock::lockout_remaining() == 0);
+    // (A finger or the PIN may have opened it while the prompt was there; locked again, it asks anew.)
+    if !crate::ui::cover::shown(win.widget()) || lock::locks() != at || !pad.root.is_mapped() {
+        return false;
+    }
+    if !yes {
+        pad.set_message(t("Couldn't confirm it's you. Nothing was deleted."), true);
+    }
+    yes
+}
+
 /// "Forgot PIN?": the PIN can't be recovered. ClockCtrl resets its own settings and turns the
 /// lock off, after you confirm with the phone's own password (polkit, Android's screen lock
 /// prompt). Alarms, timers and cities are kept, so a reset never makes you miss an alarm.
@@ -410,12 +467,7 @@ fn forgot(win: &Window, p: &Rc<Pad>) {
         let (w2, p) = (w.clone(), p.clone());
         rt::spawn_local(async move {
             // The phone's own password, through its polkit prompt.
-            let confirmed = match gtk::gio::Subprocess::newv(&[std::ffi::OsStr::new("pkexec"), std::ffi::OsStr::new("/bin/true")], gtk::gio::SubprocessFlags::NONE) {
-                Ok(p) => p.wait_check_future().await.is_ok(),
-                Err(_) => false,
-            };
-            if !confirmed {
-                p.set_message(t("Couldn't show the screen lock prompt"), true);
+            if !owner_agrees(&w2, &p).await {
                 return;
             }
             if !crate::data::settings::reset() {

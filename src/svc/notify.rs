@@ -170,7 +170,7 @@ pub fn snoozed(id: i32, label: &str, until: i64, challenge: i32) {
     n.set_priority(gio::NotificationPriority::Low);
     // An alarm with a dismiss sum is dismissed by solving it when it rings again, not from here.
     if challenge <= 0 {
-        n.add_button_with_target_value(t("Dismiss"), "app.snooze-cancel", Some(&id.to_variant()));
+        n.add_button_with_target_value(t("Dismiss"), "app.cancel-snooze", Some(&id.to_variant()));
     }
     send(&format!("snooze-{id}"), format!("{until}"), &n);
 }

@@ -3,6 +3,7 @@
 // (Shared by the Ctrl apps: ClockCtrl only uses how its question is put together.)
 #[allow(dead_code)]
 pub mod feedback;
+pub mod motor;
 pub mod notify;
 pub mod ops;
 pub mod ring;
