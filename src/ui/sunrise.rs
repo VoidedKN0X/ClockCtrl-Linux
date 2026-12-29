@@ -31,6 +31,7 @@ pub fn open(id: i32, start: i64, ring_at: i64, take_over: bool) {
     }
     // It shows over the app lock too.
     let w = crate::ui::cover::own(|| adw::ApplicationWindow::builder().application(&app).title(t("Sunrise alarm")).default_width(400).default_height(800).build());
+    crate::ui::calm::dialogs(&w);
     w.add_css_class("sunrise-window");
     let css = gtk::CssProvider::new();
     gtk::style_context_add_provider_for_display(&WidgetExt::display(&w), &css, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 10);

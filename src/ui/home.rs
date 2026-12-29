@@ -48,6 +48,7 @@ pub fn tab_title(win: &Window, title: &str, label: Option<&gtk::Label>, trailing
     }
     let tl = gtk::Label::builder().label(title).xalign(0.0).css_classes(["tab-title"]).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).build();
     tl.set_margin_top(if label.is_some() { 6 } else { 2 });
+    crate::ui::room::only_with(win.widget(), &tl);
     col.append(&tl);
     col
 }
@@ -130,6 +131,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     bar_blur.set_halign(gtk::Align::Center);
     bar_blur.set_valign(gtk::Align::End);
     overlay.add_overlay(&bar_blur);
+    crate::ui::room::bar(win.widget(), &bar_blur);
     // CLOCKCTRL_TEST_FRAMES=12: after 12 s, scrolls the visible list for 4 s and prints the frame times.
     // CLOCKCTRL_WIDTHS=1: after 3 s, prints the widgets that need more width than the window has.
     #[cfg(feature = "testhooks")]
@@ -161,8 +163,9 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     let rail = vbox(6);
     rail.add_css_class("ctrl-rail");
     rail.set_valign(gtk::Align::End);
-    rail.set_visible(false);
     tab_buttons(&stack, &tabs, &rail);
+    // (It scrolls in a window that is lower than its four tabs.)
+    let rail = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).propagate_natural_width(true).propagate_natural_height(true).child(&rail).visible(false).build();
     let root = hbox(0);
     root.append(&rail);
     overlay.set_hexpand(true);

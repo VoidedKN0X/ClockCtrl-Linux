@@ -26,13 +26,16 @@ pub fn view(win: &Window) -> gtk::Widget {
     let warnings = vbox(6);
     warnings.set_margin_start(20);
     warnings.set_margin_end(20);
-    root.append(&warnings);
     let list = vbox(10);
     list.set_margin_start(20);
     list.set_margin_end(20);
     list.set_margin_top(6);
     list.set_margin_bottom(24);
-    let sc = scrolled(&list);
+    // (The warnings scroll with the alarms: in large text on the phone's side they would leave no room for them.)
+    let body = vbox(0);
+    body.append(&warnings);
+    body.append(&list);
+    let sc = scrolled(&body);
     sc.add_css_class("tab-content");
     root.append(&sc);
 
