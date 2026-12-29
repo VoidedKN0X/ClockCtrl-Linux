@@ -47,7 +47,7 @@ progressbar > trough > progress { background: var(--accent-bg-color); }
 /* Tablets and landscape: the same tabs in a rail on the left (NavigationRail). */
 .ctrl-rail { padding: 12px 8px 28px 12px; }
 .ctrl-rail .ctrl-tab { margin: 0; }
-.tab-content > viewport > clamp > box { margin-bottom: 80px; }
+.tab-content > viewport > clamp > box, .tab-content > viewport > clamp > list.laps { margin-bottom: 80px; }
 
 /* Shared Ctrl pieces */
 /* TabTitle: the wordmark row (44 tall) with the buttons and the profile picture, then the title. */

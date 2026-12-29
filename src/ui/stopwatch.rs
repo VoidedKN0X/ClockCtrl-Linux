@@ -169,7 +169,8 @@ pub fn view(win: &Window) -> gtk::Widget {
     });
     kick.replace(Some(ticker));
     // (A low window, a phone on its side: the whole page scrolls, or the laps had no room.)
-    sc.set_min_content_height(110);
+    // (80 of it lie under the tab bar.)
+    sc.set_min_content_height(190);
     gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).child(&root).build().upcast()
 }
 
