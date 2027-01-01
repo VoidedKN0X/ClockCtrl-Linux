@@ -4,6 +4,20 @@ What changed in each release of ClockCtrl for Linux, newest first. Every release
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.ClockCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.26 (2027-01-02)
+
+**New:** alarms and timers also ring after the phone has restarted, before anyone has logged in. A panel at the login screen shows the time with big Snooze and Stop buttons, never the alarm's name; a volume key snoozes an alarm or stops a timer, and the phone stays locked. After the login ClockCtrl goes on with it: a snooze rings on time, a stopped alarm stays stopped. It comes with the apk package, needs greetd with the login screen Phrog (without it nothing is started), and is on by default: Settings, "Ring before the first unlock". There it rings with the usual alarm sound, not one you chose; an alarm with a sum can only be snoozed; a snooze is lost if the phone restarts once more. The power button turns the screen off while it goes on ringing, and a second press brings the panel back. For this the package keeps the times due in the next 8 days, numbers only, where only the login screen (and root) can read them. Seen on a PC with the phone's system and login screen: ringing, Snooze, Stop, the volume key, the hand-over after the login, the update from 1.0.25 and removing the package. On a Fairphone: an alarm rang at the login screen after a restart, before anyone had logged in; Stop ended it and the volume went back. That was a one-time test with a made-up alarm; Snooze and the volume key weren't tried there.
+
+**Fixed: an alarm's time could change without you wanting it.** When you typed an alarm's time with the keyboard, the new digits could land behind the old ones, and ClockCtrl silently took the nearest number: 07:30 could become 23:59, and 71 became 23. It has been like this since the first version. Now a third digit begins a new number, and a time that doesn't exist isn't saved: the field turns red and a message asks you to correct it. And a finger that began on the hour, the minute, + or - to scroll the page changed the time on the way; now it only scrolls. Please look once at the times of your alarms.
+
+**Fixed: a keyring that answers late.** If your phone's keyring still waits for its password when you type your PIN, the lock page now says "Waiting for the keyring" and ClockCtrl opens by itself as soon as the password is given. Before, it gave up after 15 seconds and you had to type the PIN again.
+
+**Fixed: "Forgot PIN?" asks the keyring first.** When the keyring's password question was closed or not answered, ClockCtrl's settings were already reset although the app lock stayed on. Now nothing is changed until the keyring is open.
+
+**Very large text:** page titles, headings, the name of the open tab, cities and the names of alarms and timers go on in the next line or get smaller letters instead of being cut.
+
+**Under the hood:** a file that is being saved for the first time at the very moment it is read is no longer taken for a damaged one, and the libraries for the keyring connection are up to date.
+
 ## v1.0.25 (2026-12-29)
 
 **New:** an alarm or a finished timer can be answered on the phone's lock screen, without unlocking: the notification now has its Snooze, Dismiss, Stop and +1 min buttons there, and the phone stays locked. An alarm with a sum only offers Snooze. While something rings, ClockCtrl asks the phone's motor for its full strength instead of the usual three quarters. "Forgot PIN?" no longer resets anything when the app was unlocked while the phone's password prompt was open, and says so when you closed that prompt. A connected keyboard goes on typing the PIN after such a prompt.
