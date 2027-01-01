@@ -35,6 +35,11 @@ Part of the Ctrl series by VKNXWorks.
 - **Ringing screen** with Snooze and Dismiss, also on the notification. Snooze length, how long an alarm
   rings before it goes quiet, and gradually louder sound are in Settings; an alarm that goes quiet leaves
   a **missed alarm** notification. A snoozed alarm shows a notification with Dismiss
+- **Rings before the first unlock** (with the apk package, on phones whose login screen is Phrog): after the phone
+  restarts, alarms and timers also ring at the login screen, before anyone has logged in. A panel shows the time and
+  big Snooze and Stop buttons, never the alarm's name; a volume key works too, and the phone stays locked.
+  After you log in ClockCtrl goes on with it. On by default, with a switch in Settings.
+  See [At the login screen](#at-the-login-screen)
 - **Upcoming alarm notice**: a quiet notification some time before an alarm rings (2 hours by default; 30 minutes,
   1 hour or off in Settings) with **Skip this alarm**, for the morning you're up before your alarm. It never wakes
   the phone: a sleeping phone shows it when it next wakes. Alarms with a dismiss sum get the notice without the button.
@@ -126,19 +131,38 @@ its window (alarms and timers then only ring while it's open).
 A suspended phone can only be woken by its real-time clock, and only root may set that. `sudo sh
 install.sh` installs the one part of ClockCtrl that runs as root, and nothing else:
 
-- `/usr/local/libexec/clockctrl-wake`: a 50-line shell script (read it in `wake/` first). It reads **one
-  number**, the time of your next alarm or timer, from `~/.local/state/clockctrl/wake-at` (a plain file
-  owned by you, no links), accepts only a time within the next 8 days, and sets a systemd timer with
-  `WakeSystem=yes` (`clockctrl-wakeup.timer`) that wakes the phone 3 seconds early. It never prints or logs
+- `/usr/local/libexec/clockctrl-wake`: a short shell script (read it in `wake/` first). It reads **only
+  numbers**, the times of your next alarms and timers, from `wake-at` and `login-alarms` in
+  `~/.local/state/clockctrl` (plain files owned by you, no links), accepts only times within the next 8 days, and sets a
+  systemd timer with `WakeSystem=yes` (`clockctrl-wakeup.timer`) that wakes the phone 3 seconds early. It never prints or logs
   the file's contents
-- `/etc/systemd/system/clockctrl-wake.path` and `clockctrl-wake.service`: systemd runs the script when that
-  file changes; the service is sandboxed (no network, read-only system and home, no capabilities but
+- `/etc/systemd/system/clockctrl-wake.path` and `clockctrl-wake.service`: systemd runs the script when
+  those files change, and once when the phone starts; the service is sandboxed (no network, read-only system and home, no capabilities but
   reading your file)
 
 Without it (`sh install.sh` without sudo) ClockCtrl works the same while the phone is awake, keeps the
 phone awake while a timer runs, and the Alarms tab says alarms only ring while the phone is awake.
 Remove it with `sudo sh install.sh --remove-wake-helper`. Check it with
 `systemctl list-timers clockctrl-wakeup.timer`.
+
+### At the login screen
+
+Until you log in after a restart, nobody can reach your files and ClockCtrl can't run. For that time the apk package has a
+small program of its own, `clockctrl-login`. It runs inside the login screen's session, as the login screen's own user,
+and ends when you log in: no root, no network, no way to your home folder.
+
+- ClockCtrl writes down what is due in the next 8 days in `~/.local/state/clockctrl/login-alarms`: at most 16 lines of numbers
+  (when, alarm or timer, sum or not, sound and vibration, how long), **no names**. The wake helper checks those numbers and
+  puts them where only the login screen's user can read them (`/run/clockctrl/due`). The switch off: no alarm is written there
+- What you stop or snooze at the login screen is written to `/run/clockctrl/done`, as numbers too, and ClockCtrl goes
+  on with it after the login: a snooze rings on time, a stopped alarm stays stopped, one that still rings goes on
+- An alarm with a sum can only be snoozed there
+- The power button turns the screen off while it goes on ringing; press it once more and the panel is back
+
+Its limits: it rings with the usual alarm sound, because a sound you chose may lie in your home folder; while
+an alarm is snoozed there the phone stays awake; restarting the phone once more during such a snooze loses the snooze; a phone
+that is switched off doesn't start for an alarm. It needs greetd with the login
+screen Phrog: with another login screen, or installed by hand, this program isn't started and nothing rings before the login.
 
 ### Using it as your clock app
 
@@ -168,6 +192,8 @@ the release notes, and check where it was built with the [GitHub CLI](https://cl
 
 ClockCtrl never goes online: it has no network code, no server of its own and no analytics. The links on the You page open in your browser, only when you tap them.
 
+So that alarms can ring before the first unlock, the apk package keeps a list of the times due in the next 8 days in `/run/clockctrl/due`: numbers only, no names, readable for the login screen's user (and root) only, and gone when the phone is switched off. What you stop or snooze there is written to `/run/clockctrl/done`, numbers only too; other programs on the phone can read that file, and it's also gone when the phone is switched off. With *Ring before the first unlock* off, no alarms are in it.
+
 ## Security
 
 Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/ClockCtrl-Linux/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
@@ -177,8 +203,7 @@ Found a security problem? Please don't open a public issue: [report it privately
 **Showing the ringing screen and the sunrise page over the lock screen**: Wayland's lock screen covers
 every app window, so ClockCtrl shows an urgent notification there instead (it turns the screen on, with
 Snooze and Dismiss), and the ringing window or sunrise page is in front as soon as you unlock; ringing
-before the very first unlock after a restart works once Phosh's session has started (autologin with the
-lock screen). **Snoozing with the volume keys**: Phosh keeps the volume keys for itself (they change the volume),
+before the very first login after a restart is done by a [part of its own](#at-the-login-screen). **Snoozing with the volume keys**: Phosh keeps the volume keys for itself (they change the volume),
 so Snooze is on the ringing screen and the notification. **A separate alarm volume** doesn't exist in PipeWire: ClockCtrl turns the speaker up to
 the alarm volume you pick while it rings (Alarm Stream role) and puts it back after. **Waking from
 suspend** needs root, hence the optional wake helper. **The alarm icon in the status bar** and **Live
