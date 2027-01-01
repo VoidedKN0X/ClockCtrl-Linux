@@ -2,6 +2,7 @@
 pub mod calm;
 pub mod inview;
 pub mod room;
+mod passing;
 pub mod unreadable;
 pub mod alarms;
 pub mod blurbar;
@@ -21,6 +22,7 @@ pub mod stopwatch;
 pub mod sunrise;
 pub mod timer;
 pub mod util;
+pub mod hint;
 pub mod widgets;
 pub mod window;
 pub mod you;

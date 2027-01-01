@@ -1,7 +1,9 @@
 {
+"There is no time {time}. Correct it, then save.": "De tijd {time} bestaat niet. Verbeter die en sla dan op.",
+"City or time zone": "Stad of tijdzone",
 "It isn't clear whether the new PIN was saved. Enter it again. Until that works, either PIN may open the app.": "Het is niet duidelijk of de nieuwe pincode bewaard is. Voer ze opnieuw in. Tot dat lukt, kan elk van beide pincodes de app openen.",
 "Your last changes to alarms and timers aren't saved. They work while ClockCtrl keeps running and are lost when it stops or the phone restarts. Is this phone's storage full? Tap to try again.": "Je laatste wijzigingen aan wekkers en timers zijn niet opgeslagen. Ze werken zolang ClockCtrl draait en gaan verloren als het stopt of de telefoon herstart. Is de opslag van deze telefoon vol? Tik om het opnieuw te proberen.",
-"Touch the fingerprint sensor": "Raak de vingerafdruksensor aan",
+"Touch the fingerprint sensor": "Raak de vinger­afdruk­sensor aan",
 "This couldn't be saved. Is this phone's storage full?": "Dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",
 "+1 min": "+1 min",
 "1 minute": "1 minuut",
@@ -112,6 +114,7 @@
 "Locked": "Vergrendeld",
 "Medium (47 + 36, 7 × 8)": "Gemiddeld (47 + 36, 7 × 8)",
 "Missed alarm": "Gemiste wekker",
+"Missed timer": "Gemiste timer",
 "Monday": "Maandag",
 "New alarm": "Nieuwe wekker",
 "Next alarm {day} {time}": "Volgende wekker {day} {time}",
@@ -251,5 +254,8 @@
 "Settings: some are back to what they were at the start. Check them.": "Instellingen: sommige staan weer zoals in het begin. Kijk ze na.",
 "Alarms, timers and cities: some may be missing or changed. Check them.": "Wekkers, timers en steden: er kunnen er ontbreken of veranderd zijn. Kijk ze na.",
 "Not everything could be deleted, so the app lock stays on. Try again.": "Niet alles kon gewist worden, dus blijft de app-vergrendeling aan. Probeer opnieuw.",
-"A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Er is een vingerafdruk toegevoegd of verwijderd. Ontgrendel met je pincode en zet ontgrendelen met vingerafdruk daarna opnieuw aan."
+"A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Er is een vingerafdruk toegevoegd of verwijderd. Ontgrendel met je pincode en zet ontgrendelen met vingerafdruk daarna opnieuw aan.",
+"Ring before the first unlock": "Afgaan vóór de eerste ontgrendeling",
+"After the phone restarts, alarms and timers also ring at the login screen, with the usual alarm sound instead of one you chose. An alarm with a sum can only be snoozed there.": "Na een herstart van de telefoon gaan wekkers en timers ook af op het aanmeldscherm, met het gewone wekkergeluid in plaats van een zelfgekozen geluid. Een wekker met een som kun je daar alleen snoozen.",
+"Needs \"Run in the background\", so that ClockCtrl can go on with the alarm after you log in.": "Heeft \"Op de achtergrond draaien\" nodig, zodat ClockCtrl na het aanmelden met de wekker verder kan."
 }

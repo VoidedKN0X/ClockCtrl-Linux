@@ -29,6 +29,12 @@ pub fn set(at_ms: Option<i64>) {
     }
 }
 
+/// The time ClockCtrl last waited for (ms), as it was left by the run before this one.
+pub fn last() -> Option<i64> {
+    let secs: i64 = std::fs::read_to_string(paths::state_dir().join("wake-at")).ok()?.trim().parse().ok()?;
+    (secs > 0).then_some((secs + LEAD_S) * 1000)
+}
+
 /// The wake helper is installed and switched on.
 pub fn helper_installed() -> bool {
     let wants = std::path::Path::new("/etc/systemd/system/paths.target.wants");

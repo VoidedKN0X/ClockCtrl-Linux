@@ -188,6 +188,27 @@ pub fn missed(label: &str) {
     send("missed", body, &n);
 }
 
+/// What was due while ClockCtrl wasn't running: (time, name), the oldest first. `timers`: only timers are among them.
+pub fn missed_meanwhile(what: &[(i64, String)], timers: bool) {
+    let day = |ms: i64| crate::data::tz::local_at(ms).ymd();
+    let today = day(crate::data::paths::now_ms());
+    let body = what
+        .iter()
+        .rev()
+        .take(5)
+        .map(|(at, label)| {
+            let d = crate::data::tz::local_at(*at);
+            let date = if day(*at) == today { String::new() } else { format!("{} ", crate::data::tz::day_short(d.day_of_week())) };
+            [label.trim().to_string(), format!("{date}{}", time_text(*at))].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ")
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let n = new(if timers { t("Missed timer") } else { t("Missed alarm") }, Some(&body), "alarm-symbolic", "alarms");
+    n.set_priority(gio::NotificationPriority::Normal);
+    SHOWN.with(|s| s.borrow_mut().remove("missed"));
+    send("missed", body, &n);
+}
+
 /// Every notification ClockCtrl shows goes (when it quits).
 pub fn withdraw_all() {
     let ids: Vec<String> = SHOWN.with(|s| s.borrow().keys().cloned().collect());

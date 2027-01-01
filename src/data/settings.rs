@@ -63,11 +63,13 @@ pub struct Settings {
     /// "Run in the background": ClockCtrl starts at login and keeps running with the window closed,
     /// so alarms and timers ring (on by default, like Android, where alarms always ring).
     pub run_in_background: bool,
+    /// "Ring before the first unlock": after a restart of the phone, at the login screen (svc::login).
+    pub ring_before_unlock: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { week_start: WeekStart::Phone, show_seconds: false, lock_timeout: 0, theme: "system".into(), wallpaper_colour: true, reduce_transparency: false, run_in_background: true }
+        Settings { week_start: WeekStart::Phone, show_seconds: false, lock_timeout: 0, theme: "system".into(), wallpaper_colour: true, reduce_transparency: false, run_in_background: true, ring_before_unlock: true }
     }
 }
 

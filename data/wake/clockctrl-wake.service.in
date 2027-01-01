@@ -1,5 +1,6 @@
 # ClockCtrl wake helper: sets the phone's wake-up from suspend for the next alarm (a systemd
-# timer with WakeSystem=yes). Reads one number from ClockCtrl's wake-at file; nothing else.
+# timer with WakeSystem=yes) and hands the next ones to the login screen. Reads numbers from ClockCtrl's wake-at and
+# login-alarms files; nothing else.
 [Unit]
 Description=ClockCtrl: set the phone's wake-up for the next alarm
 

@@ -75,7 +75,9 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     card.append(&tile);
     let who = vbox(4);
     who.set_valign(gtk::Align::Center);
-    let name = gtk::Label::builder().label(device_name()).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["you-name"]).build();
+    let name = gtk::Label::builder().label(device_name()).xalign(0.0).hexpand(true).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["you-name"]).build();
+    // (What stands beside it: the margins and the picture.)
+    crate::ui::fit::when_sized(&name, |l, width| crate::ui::widgets::word_fits(l, width - 132));
     who.append(&name);
     who.append(&label(t("Offline · nothing leaves this phone"), &["mono", "dim-label"]));
     card.append(&who);

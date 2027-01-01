@@ -24,6 +24,15 @@ pbkdf2 = { version = "0.13", default-features = false, features = ["hmac"] }
 oo7 = { version = "0.7", default-features = false, features = ["tokio", "native_crypto"] }
 # timerfd: alarms on the wall clock that also fire right after the phone wakes from suspend.
 libc = "0.2"
+# clockctrl-login only: its panel over the login screen (plain Wayland, no window toolkit).
+wayland-client = "0.31"
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+pangocairo = "0.22"
+
+# Rings at the login screen, before the first login.
+[[bin]]
+name = "clockctrl-login"
+path = "src/login/main.rs"
 
 [features]
 # Test runs only (screen hooks, mock data, frame measurements): never in release builds.

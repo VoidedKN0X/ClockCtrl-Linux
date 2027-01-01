@@ -96,14 +96,22 @@ fn card(win: &Window, a: &Alarm, first_day: i32, now: i64) -> gtk::Widget {
     left.set_hexpand(true);
     let (time, ampm) = tz::clock_parts(a.hour, a.minute);
     let tl = hbox(6);
-    tl.append(&gtk::Label::builder().label(&time).css_classes(["readout", "alarm-time"]).xalign(0.0).build());
+    let big = gtk::Label::builder().label(&time).css_classes(["readout", "alarm-time"]).xalign(0.0).build();
+    tl.append(&big);
+    // (What stands beside the time: the page's and the card's edges, the switch with its space, AM or PM.)
+    let mut beside = 148;
     if let Some(ap) = ampm {
-        tl.append(&gtk::Label::builder().label(ap).css_classes(["label-strong"]).valign(gtk::Align::End).margin_bottom(6).build());
+        let l = gtk::Label::builder().label(ap).css_classes(["label-strong"]).valign(gtk::Align::End).margin_bottom(6).build();
+        beside += 6 + l.measure(gtk::Orientation::Horizontal, -1).1;
+        tl.append(&l);
     }
+    fit_time(&big, beside);
     left.append(&tl);
     let mut parts: Vec<String> = vec![];
     if !a.label.is_empty() {
-        parts.push(a.label.clone());
+        // (A very long name ends in "…", so what follows it stays in sight; the alarm's own page has all of it.)
+        let short: String = a.label.chars().take(60).collect();
+        parts.push(if short.len() < a.label.len() { format!("{}…", short.trim_end()) } else { short });
     }
     if on {
         if let Some(n) = a.next(now) {
@@ -120,7 +128,7 @@ fn card(win: &Window, a: &Alarm, first_day: i32, now: i64) -> gtk::Widget {
         parts.push(t("Sum to dismiss").into());
     }
     if !parts.is_empty() {
-        left.append(&gtk::Label::builder().label(parts.join(" · ")).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).build());
+        left.append(&gtk::Label::builder().label(parts.join(" · ")).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["dim-label", "caption"]).build());
     }
     top.append(&left);
     let sw = gtk::Switch::builder().active(on).valign(gtk::Align::Center).build();
@@ -307,18 +315,63 @@ pub fn sound_sheet(parent: &impl IsA<gtk::Widget>, current: Option<String>, on: 
 
 // ---------- The editor ----------
 
-fn spin(lo: f64, hi: f64, value: f64) -> gtk::SpinButton {
+/// The hour or the minute. Beside it: what was typed there when that isn't one ("71", or nothing). GTK makes the nearest
+/// number of it as soon as something else is tapped, so Save has to know.
+fn spin(lo: f64, hi: f64, value: f64) -> (gtk::SpinButton, Rc<RefCell<Option<String>>>) {
+    let wrong = Rc::new(RefCell::new(None::<String>));
+    let ours = Rc::new(Cell::new(false));
     let s = gtk::SpinButton::with_range(lo, hi, 1.0);
     s.set_orientation(gtk::Orientation::Vertical);
     s.set_wrap(true);
     s.set_numeric(true);
-    s.set_value(value);
     s.add_css_class("time-spin");
-    s.connect_output(|s| {
-        s.set_text(&format!("{:02}", s.value() as i32));
-        glib::Propagation::Stop
-    });
-    s
+    super::passing::by(&s);
+    {
+        let ours = ours.clone();
+        s.connect_output(move |s| {
+            ours.set(true);
+            s.set_text(&format!("{:02}", s.value() as i32));
+            ours.set(false);
+            glib::Propagation::Stop
+        });
+    }
+    s.set_value(value);
+    {
+        let wrong = wrong.clone();
+        s.connect_changed(move |s| {
+            if !ours.get() {
+                let typed = s.text().to_string();
+                let good = typed.parse::<f64>().is_ok_and(|n| (lo..=hi).contains(&n));
+                s.remove_css_class("wrong");
+                wrong.replace((!good).then_some(typed));
+            }
+        });
+    }
+    {
+        // "+" and "-" make a new number of it; the nearest one that GTK takes first doesn't count.
+        let wrong = wrong.clone();
+        s.connect_value_changed(move |s| {
+            let nearest = wrong.borrow().as_ref().map(|typed| typed.parse::<f64>().unwrap_or(0.0).clamp(lo, hi));
+            if nearest.is_some_and(|n| n != s.value()) {
+                s.remove_css_class("wrong");
+                wrong.replace(None);
+            }
+        });
+    }
+    // Two digits at most: a third one begins a new number. (Three of them didn't fit in the field, and "12" with a 1 typed
+    // after it isn't an hour.)
+    if let Some(text) = s.delegate().and_downcast::<gtk::Text>() {
+        text.connect_insert_text(|text, new, at| {
+            if text.text_length() > 0 && usize::from(text.text_length()) + new.chars().count() > 2 && new.chars().all(|c| c.is_ascii_digit()) {
+                text.stop_signal_emission_by_name("insert-text");
+                text.delete_text(0, -1);
+                *at = 0;
+                let last: String = new.chars().rev().take(2).collect::<Vec<_>>().into_iter().rev().collect();
+                text.insert_text(&last, at);
+            }
+        });
+    }
+    (s, wrong)
 }
 
 /// Adding (None) or changing an alarm.
@@ -336,8 +389,8 @@ pub fn open_editor(win: &Window, id: Option<i32>) {
     time_row.set_halign(gtk::Align::Center);
     time_row.add_css_class("time-picker");
     let shown_hour = if h24 { start.hour } else if start.hour % 12 == 0 { 12 } else { start.hour % 12 };
-    let hs = if h24 { spin(0.0, 23.0, shown_hour as f64) } else { spin(1.0, 12.0, shown_hour as f64) };
-    let ms = spin(0.0, 59.0, start.minute as f64);
+    let (hs, wrong_hour) = if h24 { spin(0.0, 23.0, shown_hour as f64) } else { spin(1.0, 12.0, shown_hour as f64) };
+    let (ms, wrong_minute) = spin(0.0, 59.0, start.minute as f64);
     time_row.append(&hs);
     time_row.append(&gtk::Label::builder().label(":").css_classes(["time-colon"]).build());
     time_row.append(&ms);
@@ -365,7 +418,10 @@ pub fn open_editor(win: &Window, id: Option<i32>) {
     // Repeat.
     let days = Rc::new(RefCell::new(start.days.clone()));
     let rep = vbox(8);
-    rep.append(&ctrl_label(t("Repeat")));
+    let head = ctrl_label(t("Repeat"));
+    // (As far in as the headings of the groups below.)
+    head.set_margin_start(12);
+    rep.append(&head);
     let dr = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(6).homogeneous(true).build();
     for d in tz::week_days(settings::load().week_start.first_day()) {
         let b = gtk::ToggleButton::builder().label(tz::day_narrow(d)).css_classes(["day-toggle"]).active(start.days.contains(&d)).tooltip_text(tz::day_short(d)).build();
@@ -387,6 +443,7 @@ pub fn open_editor(win: &Window, id: Option<i32>) {
     // Label, sound, vibration, skip.
     let g = group(None, None);
     let label = adw::EntryRow::builder().title(t("Label")).text(&start.label).build();
+    crate::ui::hint::fits(&label);
     label.add_prefix(&gtk::Image::from_icon_name("clockctrl-label-symbolic"));
     if let Some(text) = label.delegate().and_downcast::<gtk::Text>() {
         text.set_max_length(60);
@@ -464,7 +521,7 @@ pub fn open_editor(win: &Window, id: Option<i32>) {
     let tv = adw::ToolbarView::new();
     let title = if original.is_none() { t("New alarm") } else { t("Edit alarm") };
     let hb = BackBar::new(title, None);
-    let save_b = gtk::Button::builder().icon_name("object-select-symbolic").tooltip_text(t("Save")).css_classes(["square-button", "accent-icon"]).build();
+    let save_b = gtk::Button::builder().icon_name("object-select-symbolic").tooltip_text(t("Save")).css_classes(["square-button", "accent-icon"]).valign(gtk::Align::Center).build();
     hb.pack_end(&save_b);
     if let Some(o) = original.clone() {
         let w = win.clone();
@@ -484,6 +541,27 @@ pub fn open_editor(win: &Window, id: Option<i32>) {
     {
         let w = win.clone();
         save_b.connect_clicked(move |_| {
+            // Never an alarm at another time than the one typed.
+            let typed = [&wrong_hour, &wrong_minute].map(|x| x.borrow().clone());
+            w.dismiss_toasts();
+            if typed.iter().any(Option::is_some) {
+                let fields = [&hs, &ms];
+                let [h, m] = [0, 1].map(|i| typed[i].clone().map_or_else(|| fields[i].text().to_string(), |x| if x.is_empty() { "--".into() } else { x }));
+                let ap = if h24 { String::new() } else { format!("\u{a0}{}", tz::clock_parts(if pm.get() { 13 } else { 1 }, 0).1.unwrap_or_default()) };
+                w.toast(&f("There is no time {time}. Correct it, then save.", &[("time", &format!("{h}:{m}{ap}"))]));
+                // (The focus first: GTK makes a number of a field as it loses it.)
+                if let Some(i) = typed.iter().position(Option::is_some) {
+                    fields[i].grab_focus();
+                }
+                for (s, x) in fields.iter().zip(&typed) {
+                    if let Some(x) = x {
+                        s.set_text(x);
+                        s.add_css_class("wrong");
+                        s.select_region(0, -1);
+                    }
+                }
+                return;
+            }
             let (h, m) = (hour(), ms.value() as i32);
             let ds = days.borrow().clone();
             let changed = original.as_ref().is_none_or(|o| o.hour != h || o.minute != m || !o.same_days(&ds));

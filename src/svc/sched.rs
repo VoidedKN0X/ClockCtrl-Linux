@@ -12,9 +12,9 @@ use gtk::prelude::*;
 
 use crate::data::model::ClockData;
 use crate::data::paths::now_ms;
-use crate::data::{store, sunrise};
+use crate::data::{settings, store, sunrise};
 use crate::events::{self, Event};
-use crate::svc::{notify, ops, ring, system, upcoming, wake};
+use crate::svc::{login, notify, ops, ring, system, upcoming, wake};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Due {
@@ -93,6 +93,8 @@ pub fn init() {
         TZ_MONITOR.with(|t| t.replace(Some(m)));
     }
     system::on_resume(reschedule);
+    // What was due while ClockCtrl wasn't running, before the next times are written over it.
+    login::catch_up(now_ms());
     reschedule();
     let d = store::get();
     notify::update_timers(&d);
@@ -181,6 +183,8 @@ pub fn reschedule() {
     arm(p.iter().map(|e| e.at).find(|at| *at > now));
     let next = p.iter().filter(|e| !matches!(e.due, Due::Upcoming(_))).map(|e| e.at).find(|at| *at > now);
     wake::set(next);
+    let s = settings::load();
+    login::write(&d, now, s.run_in_background && s.ring_before_unlock);
     // The last minute before something is due, and running timers when the phone can't be
     // woken from suspend: no sleeping.
     let soon = next.is_some_and(|n| n - now <= 60_000);

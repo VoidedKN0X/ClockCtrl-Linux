@@ -15,6 +15,8 @@ use crate::svc::ops;
 use crate::ui::widgets::*;
 use crate::ui::window::Window;
 
+const BEFORE_UNLOCK: &str = "After the phone restarts, alarms and timers also ring at the login screen, with the usual alarm sound instead of one you chose. An alarm with a sum can only be snoozed there.";
+
 pub fn page(win: &Window) -> adw::NavigationPage {
     let col = column();
     build(win, &col);
@@ -133,16 +135,38 @@ fn build(win: &Window, col: &gtk::Box) {
 
     let g = group(Some(t("Clock")), None);
     g.add(&switch_row(t("Show seconds"), None, Some("clockctrl-timer-symbolic"), s.show_seconds, |on| set(|s| s.show_seconds = on)));
+    let unlock = crate::svc::login::installed().then(|| {
+        switch_row(t("Ring before the first unlock"), Some(t(BEFORE_UNLOCK)), Some("alarm-symbolic"), s.ring_before_unlock, |on| {
+            set(|s| s.ring_before_unlock = on);
+            crate::svc::sched::reschedule();
+        })
+    });
+    // Without ClockCtrl in the background nobody goes on with the alarm after the login.
+    let before = {
+        let r = unlock.clone();
+        move |background: bool| {
+            if let Some(r) = &r {
+                r.set_sensitive(background);
+                r.set_subtitle(&glib::markup_escape_text(if background { t(BEFORE_UNLOCK) } else { t("Needs \"Run in the background\", so that ClockCtrl can go on with the alarm after you log in.") }));
+            }
+        }
+    };
+    before(s.run_in_background);
     g.add(&switch_row(
         t("Run in the background"),
         Some(t("Alarms and timers ring with ClockCtrl closed, and it starts when you log in. Off: they only ring while ClockCtrl is open.")),
         Some("alarm-symbolic"),
         s.run_in_background,
-        |on| {
+        move |on| {
             set(|s| s.run_in_background = on);
             crate::set_background(on);
+            before(on);
+            crate::svc::sched::reschedule();
         },
     ));
+    if let Some(r) = &unlock {
+        g.add(r);
+    }
     let w = win.clone();
     g.add(&nav_row(t("Date and time"), Some(t("Time zone and automatic time, in the phone's settings")), Some("preferences-system-time-symbolic"), move || open_settings(&w, "datetime")));
     col.append(&g);

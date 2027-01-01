@@ -1,4 +1,6 @@
 {
+"There is no time {time}. Correct it, then save.": "L’heure {time} n’existe pas. Corrigez-la, puis enregistrez.",
+"City or time zone": "Ville ou fuseau horaire",
 "It isn't clear whether the new PIN was saved. Enter it again. Until that works, either PIN may open the app.": "Il n’est pas certain que le nouveau code PIN soit enregistré. Saisissez-le à nouveau. En attendant, l’un ou l’autre code peut ouvrir l’app.",
 "Your last changes to alarms and timers aren't saved. They work while ClockCtrl keeps running and are lost when it stops or the phone restarts. Is this phone's storage full? Tap to try again.": "Vos dernières modifications des alarmes et minuteurs ne sont pas enregistrées. Elles fonctionnent tant que ClockCtrl est en marche et sont perdues s'il s'arrête ou si le téléphone redémarre. Le stockage de ce téléphone est-il plein ? Touchez pour réessayer.",
 "Touch the fingerprint sensor": "Touchez le capteur d'empreintes",
@@ -57,7 +59,7 @@
 "Couldn't save the PIN. Try again.": "Impossible d'enregistrer le code PIN. Réessayez.",
 "Couldn't save the file": "Impossible d'enregistrer le fichier",
 "Couldn't save the laps": "Impossible d'enregistrer les tours",
-"Couldn't set up fingerprint unlock": "Impossible de configurer le déverrouillage par empreinte",
+"Couldn't set up fingerprint unlock": "Impossible de configurer le déver­rouillage par empreinte",
 "Confirm with your phone's password": "Confirmez avec le mot de passe de votre téléphone",
 "Couldn't confirm it's you. Nothing was deleted.": "Impossible de confirmer que c'est vous. Rien n'a été supprimé.",
 "Couldn't unlock with your fingerprint. Use your PIN.": "Impossible de déverrouiller avec votre empreinte. Utilisez votre code PIN.",
@@ -112,6 +114,7 @@
 "Locked": "Verrouillé",
 "Medium (47 + 36, 7 × 8)": "Moyen (47 + 36, 7 × 8)",
 "Missed alarm": "Alarme manquée",
+"Missed timer": "Minuteur manqué",
 "Monday": "Lundi",
 "New alarm": "Nouvelle alarme",
 "Next alarm {day} {time}": "Prochaine alarme {day} {time}",
@@ -251,5 +254,8 @@
 "Settings: some are back to what they were at the start. Check them.": "Paramètres : certains sont revenus à leur valeur de départ. Vérifiez-les.",
 "Alarms, timers and cities: some may be missing or changed. Check them.": "Alarmes, minuteurs et villes : il peut en manquer ou certains ont pu changer. Vérifiez-les.",
 "Not everything could be deleted, so the app lock stays on. Try again.": "Tout n'a pas pu être supprimé : le verrouillage reste actif. Réessayez.",
-"A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Une empreinte a été ajoutée ou supprimée. Déverrouillez avec votre code PIN, puis réactivez le déverrouillage par empreinte."
+"A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Une empreinte a été ajoutée ou supprimée. Déverrouillez avec votre code PIN, puis réactivez le déverrouillage par empreinte.",
+"Ring before the first unlock": "Sonner avant le premier déverrouillage",
+"After the phone restarts, alarms and timers also ring at the login screen, with the usual alarm sound instead of one you chose. An alarm with a sum can only be snoozed there.": "Après un redémarrage du téléphone, les alarmes et minuteurs sonnent aussi sur l'écran de connexion, avec le son d'alarme habituel au lieu d'un son choisi. Une alarme avec un calcul peut seulement y être répétée.",
+"Needs \"Run in the background\", so that ClockCtrl can go on with the alarm after you log in.": "Nécessite « Fonctionner en arrière-plan », pour que ClockCtrl puisse continuer l'alarme après la connexion."
 }

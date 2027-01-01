@@ -268,26 +268,47 @@ fn city_row(id: &str) -> Option<gtk::Widget> {
     let diff = if diff_min == 0 {
         t("Same time").to_string()
     } else if diff_min % 60 == 0 {
-        format!("{:+} h", diff_min / 60)
+        format!("{:+}\u{a0}h", diff_min / 60)
     } else {
-        format!("{:+} h {:02}", diff_min / 60, (diff_min % 60).abs())
+        format!("{:+}\u{a0}h\u{a0}{:02}", diff_min / 60, (diff_min % 60).abs())
     };
-    let c = hbox(8);
-    c.add_css_class("ctrl-card");
-    let left = vbox(2);
-    left.set_hexpand(true);
-    left.set_valign(gtk::Align::Center);
-    left.append(&gtk::Label::builder().label(tz::city_name(id)).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["heading"]).build());
+    // (Up to three lines, so that a long city name can be read.)
+    let name = gtk::Label::builder().label(tz::city_name(id)).xalign(0.0).hexpand(true).valign(gtk::Align::Center).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["heading"]).build();
     // Wraps instead of widening the card ("Aujourd'hui · +10 h" with a 12-hour clock).
-    left.append(&gtk::Label::builder().label(format!("{day} · {diff}")).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["mono", "dim-label"]).build());
-    c.append(&left);
-    c.append(&gtk::Label::builder().label(tz::clock_text(there.hour(), there.minute())).css_classes(["readout", "city-time"]).valign(gtk::Align::Center).build());
+    // (At large text on two lines, in the narrower letters: "Aujourd'hui" broke in two beside the time.)
+    let large = crate::ui::ringing::large();
+    let when = gtk::Label::builder().label(format!("{day}{}{diff}", if large { "\n" } else { " · " })).xalign(0.0).hexpand(true).valign(gtk::Align::Center).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes([if large { "caption" } else { "mono" }, "dim-label"]).build();
+    let time = gtk::Label::builder().label(tz::clock_text(there.hour(), there.minute())).css_classes(["readout", "city-time"]).valign(gtk::Align::Center).build();
     let id2 = id.to_string();
     let del = square_button("user-trash-symbolic", t("Remove city"), move || {
         let id3 = id2.clone();
         store::update(|d| d.cities.retain(|c| *c != id3));
     });
     del.add_css_class("small");
+    if large {
+        // The time under the name: beside it "New York" was only "New …".
+        // (As wide as the day beside it leaves, the page's and the card's edges off: "Aujourd'hui" stays one word.)
+        let word = gtk::Label::builder().label(day).css_classes(["caption"]).build();
+        fit_time(&time, 82 + word.measure(gtk::Orientation::Horizontal, -1).1);
+        let c = vbox(4);
+        c.add_css_class("ctrl-card");
+        for (one, two) in [(name.upcast::<gtk::Widget>(), del.upcast::<gtk::Widget>()), (when.upcast(), time.upcast())] {
+            let line = hbox(8);
+            line.append(&one);
+            line.append(&two);
+            c.append(&line);
+        }
+        return Some(c.upcast());
+    }
+    let c = hbox(8);
+    c.add_css_class("ctrl-card");
+    let left = vbox(2);
+    left.set_hexpand(true);
+    left.set_valign(gtk::Align::Center);
+    left.append(&name);
+    left.append(&when);
+    c.append(&left);
+    c.append(&time);
     c.append(&del);
     Some(c.upcast())
 }
@@ -295,7 +316,9 @@ fn city_row(id: &str) -> Option<gtk::Widget> {
 /// Every city the phone knows a time zone for, searchable by city, zone and offset.
 pub fn city_picker(win: &Window) {
     let col = vbox(6);
-    let search = gtk::SearchEntry::builder().placeholder_text(t("Search a city or time zone")).margin_start(12).margin_end(12).margin_top(6).build();
+    let search = gtk::SearchEntry::builder().placeholder_text(t("City or time zone")).margin_start(12).margin_end(12).margin_top(6).build();
+    crate::ui::hint::fits(&search);
+    search.update_property(&[gtk::accessible::Property::Label(t("Search a city or time zone"))]);
     col.append(&search);
     let now = now_ms();
     let all: Vec<(String, String)> = tz::all_zones().into_iter().map(|id| {

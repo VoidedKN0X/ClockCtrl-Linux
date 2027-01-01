@@ -1,7 +1,9 @@
 {
+"There is no time {time}. Correct it, then save.": "Die Uhrzeit {time} gibt es nicht. Korrigiere sie und speichere dann.",
+"City or time zone": "Stadt oder Zeitzone",
 "It isn't clear whether the new PIN was saved. Enter it again. Until that works, either PIN may open the app.": "Es ist nicht klar, ob die neue PIN gespeichert wurde. Gib sie noch einmal ein. Bis das klappt, kann jede der beiden PINs die App öffnen.",
 "Your last changes to alarms and timers aren't saved. They work while ClockCtrl keeps running and are lost when it stops or the phone restarts. Is this phone's storage full? Tap to try again.": "Deine letzten Änderungen an Weckern und Timern sind nicht gespeichert. Sie funktionieren, solange ClockCtrl läuft, und gehen verloren, wenn es beendet wird oder das Handy neu startet. Ist der Speicher dieses Handys voll? Tippe, um es erneut zu versuchen.",
-"Touch the fingerprint sensor": "Berühre den Fingerabdrucksensor",
+"Touch the fingerprint sensor": "Berühre den Finger­abdruck­sensor",
 "This couldn't be saved. Is this phone's storage full?": "Das konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?",
 "+1 min": "+1 Min.",
 "1 minute": "1 Minute",
@@ -57,7 +59,7 @@
 "Couldn't save the PIN. Try again.": "PIN konnte nicht gespeichert werden. Versuche es erneut.",
 "Couldn't save the file": "Datei konnte nicht gespeichert werden",
 "Couldn't save the laps": "Runden konnten nicht gespeichert werden",
-"Couldn't set up fingerprint unlock": "Entsperren per Fingerabdruck konnte nicht eingerichtet werden",
+"Couldn't set up fingerprint unlock": "Entsperren per Finger­abdruck konnte nicht eingerichtet werden",
 "Confirm with your phone's password": "Bestätige mit dem Passwort deines Smartphones",
 "Couldn't confirm it's you. Nothing was deleted.": "Konnte nicht bestätigen, dass du es bist. Es wurde nichts gelöscht.",
 "Couldn't unlock with your fingerprint. Use your PIN.": "Entsperren mit Fingerabdruck fehlgeschlagen. Verwende deine PIN.",
@@ -112,6 +114,7 @@
 "Locked": "Gesperrt",
 "Medium (47 + 36, 7 × 8)": "Mittel (47 + 36, 7 × 8)",
 "Missed alarm": "Verpasster Wecker",
+"Missed timer": "Verpasster Timer",
 "Monday": "Montag",
 "New alarm": "Neuer Wecker",
 "Next alarm {day} {time}": "Nächster Wecker {day} {time}",
@@ -153,7 +156,7 @@
 "Search a city or time zone": "Stadt oder Zeitzone suchen",
 "Set up a fingerprint on this phone first": "Richte zuerst einen Fingerabdruck auf diesem Smartphone ein",
 "Settings": "Einstellungen",
-"Settings imported": "Einstellungen importiert",
+"Settings imported": "Ein­stellungen importiert",
 "Show seconds": "Sekunden anzeigen",
 "Silence after": "Stumm nach",
 "Silent": "Lautlos",
@@ -251,5 +254,8 @@
 "Settings: some are back to what they were at the start. Check them.": "Einstellungen: Einige sind wieder wie am Anfang. Prüfe sie.",
 "Alarms, timers and cities: some may be missing or changed. Check them.": "Wecker, Timer und Städte: Einige können fehlen oder verändert sein. Prüfe sie.",
 "Not everything could be deleted, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, daher bleibt die App-Sperre an. Versuche es noch einmal.",
-"A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Ein Fingerabdruck wurde hinzugefügt oder entfernt. Entsperre mit deiner PIN und aktiviere das Entsperren per Fingerabdruck dann erneut."
+"A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Ein Fingerabdruck wurde hinzugefügt oder entfernt. Entsperre mit deiner PIN und aktiviere das Entsperren per Fingerabdruck dann erneut.",
+"Ring before the first unlock": "Vor dem ersten Entsperren klingeln",
+"After the phone restarts, alarms and timers also ring at the login screen, with the usual alarm sound instead of one you chose. An alarm with a sum can only be snoozed there.": "Nach einem Neustart des Smartphones klingeln Wecker und Timer auch auf dem Anmeldebildschirm, mit dem üblichen Weckton statt eines selbst gewählten. Ein Wecker mit Rechenaufgabe lässt sich dort nur auf Schlummern stellen.",
+"Needs \"Run in the background\", so that ClockCtrl can go on with the alarm after you log in.": "Braucht „Im Hintergrund ausführen“, damit ClockCtrl nach dem Anmelden mit dem Wecker weitermachen kann."
 }

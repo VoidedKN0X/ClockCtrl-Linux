@@ -133,7 +133,7 @@ fn card(win: &Window, tm: &Timer) -> (gtk::Widget, Rc<dyn Fn(i64)>) {
     }
     let top = hbox(6);
     let name = if tm.label.is_empty() { f("{time} timer", &[("time", &format_ms(tm.length_ms, false))]) } else { tm.label.clone() };
-    top.append(&gtk::Label::builder().label(name.to_uppercase()).xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["label-strong", "timer-name"]).build());
+    top.append(&gtk::Label::builder().label(name.to_uppercase()).xalign(0.0).hexpand(true).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["label-strong", "timer-name"]).build());
     if !ringing {
         let (w, id, label) = (win.clone(), tm.id, tm.label.clone());
         let e = square_button("document-edit-symbolic", t("Timer label"), move || {

@@ -1,0 +1,7 @@
+# ClockCtrl at the login screen (greetd), before the first login. Without greetd's user these two folders can't be made,
+# and nothing is done there.
+# When something is due: written by the wake helper (root), read by the login screen's user only.
+d /run/clockctrl 0755 root root -
+d /run/clockctrl/due 2750 root greetd -
+# What was stopped or snoozed there: written by the login screen's user, read by ClockCtrl after the login.
+d /run/clockctrl/done 0755 greetd greetd -

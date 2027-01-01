@@ -41,6 +41,12 @@ pub fn current() -> Option<Ringing> {
 
 /// The alarm [id] is due.
 pub fn ring_alarm(id: i32) {
+    ring_alarm_since(id, now_ms());
+}
+
+/// The alarm [id] was due at [since] (ms) and still rings: for what is left of its time.
+pub fn ring_alarm_since(id: i32, since: i64) {
+    let late = (now_ms() - since).max(0) / 1000;
     let Some(alarm) = store::get().alarm(id).cloned() else { return };
     // Set the next ring straight away, so a repeating alarm keeps working even if this one isn't stopped.
     ops::after_ring(id);
@@ -50,7 +56,7 @@ pub fn ring_alarm(id: i32) {
     }
     let d = store::get();
     let gradual = if alarm.sunrise_minutes > 0 { d.gradual_seconds.max(SUNRISE_FADE_SECONDS) } else { d.gradual_seconds };
-    ring(Ringing { is_timer: false, id, label: alarm.label.clone(), started_at: now_ms(), challenge: alarm.challenge }, alarm.ringtone.as_deref(), alarm.vibrate, gradual);
+    ring(Ringing { is_timer: false, id, label: alarm.label.clone(), started_at: now_ms(), challenge: alarm.challenge }, alarm.ringtone.as_deref(), alarm.vibrate, gradual, late as u32);
 }
 
 /// The timer [id] has finished.
@@ -58,10 +64,10 @@ pub fn ring_timer(id: i32) {
     let Some(timer) = store::get().timer(id).cloned() else { return };
     ops::set_timer_ringing(id);
     let d = store::get();
-    ring(Ringing { is_timer: true, id, label: timer.label.clone(), started_at: now_ms(), challenge: 0 }, d.timer_ringtone.as_deref(), d.timer_vibrate, 0);
+    ring(Ringing { is_timer: true, id, label: timer.label.clone(), started_at: now_ms(), challenge: 0 }, d.timer_ringtone.as_deref(), d.timer_vibrate, 0, 0);
 }
 
-fn ring(r: Ringing, ringtone: Option<&str>, vibrate: bool, gradual: i32) {
+fn ring(r: Ringing, ringtone: Option<&str>, vibrate: bool, gradual: i32, late: u32) {
     sound::stop();
     system::stop_vibration();
     let replaced = RINGING.with(|x| x.replace(Some(r.clone())));
@@ -84,6 +90,7 @@ fn ring(r: Ringing, ringtone: Option<&str>, vibrate: bool, gradual: i32) {
     notify::ringing(&r);
     let d = store::get();
     let ring_s = d.ring_minutes.clamp(1, 60) as u32 * 60;
+    let ring_s = ring_s.saturating_sub(late).max(1);
     // The window with its buttons and the vibration first: they don't depend on the sound.
     crate::ui::ringing::present();
     if vibrate {

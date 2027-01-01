@@ -430,10 +430,12 @@ async fn check_pin(pin: String, still: impl Fn() -> bool) -> PinResult {
     }
     let t0 = std::time::Instant::now();
     let dbg = crate::test_env_os("CLOCKCTRL_DEBUG").is_some();
-    let file = match kr_find("vault").await {
-        Found::Item(b) => serde_json::from_slice::<VaultFile>(&b).ok(),
-        Found::None => None,
-        Found::Error => return PinResult::NoKeyring,
+    // (Without [KEYRING_WAIT]: every step has its own limit in guard.rs, and the question about the keyring's
+    // password stays up for two minutes, so there is time to type it.)
+    let file = match guard::keyring(crate::APP_ID, "vault", guard::Secret::Get).await {
+        Ok(Some(b)) => serde_json::from_slice::<VaultFile>(&b).ok(),
+        Ok(None) => None,
+        Err(()) => return PinResult::NoKeyring,
     };
     let Some((file, salt, wrapped)) = file.and_then(|f| Some((b64().decode(&f.salt).ok()?, b64().decode(&f.wrapped).ok()?)).map(|(s, w)| (f, s, w))) else { return PinResult::KeyGone };
     if dbg {
@@ -541,6 +543,12 @@ pub async fn unlock_with_fingerprint() -> bool {
     let Ok(key) = <[u8; 32]>::try_from(v.as_slice()) else { return false };
     *KEY.lock().unwrap() = Some(key);
     true
+}
+
+/// The keyring is open, or its question was answered (it stays up for two minutes).
+pub async fn keyring_opens() -> bool {
+    guard::ask_again();
+    guard::keyring(crate::APP_ID, "vault", guard::Secret::Get).await.is_ok()
 }
 
 /// "Forgot PIN?": the vault and its copies go (ClockCtrl's own settings are reset by the caller;

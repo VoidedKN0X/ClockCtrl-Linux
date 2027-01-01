@@ -2,9 +2,12 @@
 # next alarm. Installed by install.sh (sudo); removed by install.sh --remove-wake-helper.
 [Unit]
 Description=ClockCtrl: watch for the next alarm's wake-up time
+# At a start of the phone the file doesn't change: the helper runs once by itself then.
+Wants=clockctrl-wake.service
 
 [Path]
 PathChanged=@STATE@/wake-at
+PathChanged=@STATE@/login-alarms
 Unit=clockctrl-wake.service
 
 [Install]

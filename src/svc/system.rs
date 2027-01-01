@@ -86,7 +86,7 @@ fn volume(what: Volume) {
     let _ = tx.lock().unwrap_or_else(|e| e.into_inner()).send(what);
 }
 
-type Wpctl<'a> = &'a dyn Fn(&[&str]) -> Option<String>;
+pub type Wpctl<'a> = &'a dyn Fn(&[&str]) -> Option<String>;
 
 /// Does what's asked. When the old volume can't be put back because nothing answers, it's tried again every [pause],
 /// for a few minutes.
@@ -136,7 +136,7 @@ fn keep_volume(rx: &Receiver<Volume>, wpctl: Wpctl, pause: Duration) {
 }
 
 /// wpctl's answer; none after 2 s.
-fn wpctl(args: &[&str]) -> Option<String> {
+pub fn wpctl(args: &[&str]) -> Option<String> {
     answer(std::process::Command::new("wpctl").args(args), Duration::from_secs(2))
 }
 
@@ -162,7 +162,7 @@ fn answer(c: &mut std::process::Command, limit: Duration) -> Option<String> {
 }
 
 /// "Volume: 0.40 [MUTED]" → ("0.40", true)
-fn current_volume(wpctl: Wpctl) -> Option<(String, bool)> {
+pub fn current_volume(wpctl: Wpctl) -> Option<(String, bool)> {
     let s = wpctl(&["get-volume", "@DEFAULT_AUDIO_SINK@"])?;
     let v = s.split_whitespace().nth(1)?.to_string();
     Some((v, s.contains("[MUTED]")))

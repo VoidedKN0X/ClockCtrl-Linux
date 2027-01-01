@@ -1,0 +1,22 @@
+# ClockCtrl at the login screen: rings alarms and timers after the phone started, before anyone has logged in.
+# Started with Phrog's session (gnome-session@phrog.target.d/clockctrl.conf), as the login screen's own user, and ended
+# with it. It has no root, no network and no way to other people's files.
+[Unit]
+Description=ClockCtrl: alarms at the login screen
+ConditionPathIsDirectory=/run/clockctrl/due
+After=mobi.phosh.Phrog.service pipewire.service wireplumber.service
+PartOf=gnome-session-initialized.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+ExecStart=/usr/bin/clockctrl-login
+Restart=on-failure
+RestartSec=1
+TimeoutStopSec=5
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service

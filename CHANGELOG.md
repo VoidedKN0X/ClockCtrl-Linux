@@ -6,7 +6,7 @@ This file follows the release list in the app's AppStream metadata (`data/com.vk
 
 ## v1.0.25 (2026-12-29)
 
-an alarm or a finished timer can be answered on the phone's lock screen, without unlocking: the notification now has its Snooze, Dismiss, Stop and +1 min buttons there, and the phone stays locked. An alarm with a sum only offers Snooze. While something rings, ClockCtrl asks the phone's motor for its full strength instead of the usual three quarters. "Forgot PIN?" no longer resets anything when the app was unlocked while the phone's password prompt was open, and says so when you closed that prompt. A connected keyboard goes on typing the PIN after such a prompt.
+**New:** an alarm or a finished timer can be answered on the phone's lock screen, without unlocking: the notification now has its Snooze, Dismiss, Stop and +1 min buttons there, and the phone stays locked. An alarm with a sum only offers Snooze. While something rings, ClockCtrl asks the phone's motor for its full strength instead of the usual three quarters. "Forgot PIN?" no longer resets anything when the app was unlocked while the phone's password prompt was open, and says so when you closed that prompt. A connected keyboard goes on typing the PIN after such a prompt.
 
 ## v1.0.24 (2026-12-29)
 
@@ -18,7 +18,7 @@ an alarm or a finished timer can be answered on the phone's lock screen, without
 
 ## v1.0.22 (2026-12-27)
 
-When an alarm or timer rings, ClockCtrl asks the phone for full vibration strength now, in a pattern of three short beats and a long one, again and again for as long as it rings. Until now it was the phone's own alarm signal, at half that strength. Where the pattern can't be played, that signal is still used. On silent the phone refuses the stronger pattern, and ClockCtrl only vibrates (with that signal) when it is in the phone's list of apps that may; without it there is only the sound. This adds it and keeps the apps already in the list, once, without sudo: `gsettings set org.sigxcpu.feedbackd allow-important "$(gsettings get org.sigxcpu.feedbackd allow-important | sed "/com.vknxworks.ClockCtrl/b;s/^.*\[\]$/['com.vknxworks.ClockCtrl']/;t;s/]$/, 'com.vknxworks.ClockCtrl']/")"`
+**Changed:** When an alarm or timer rings, ClockCtrl asks the phone for full vibration strength now, in a pattern of three short beats and a long one, again and again for as long as it rings. Until now it was the phone's own alarm signal, at half that strength. Where the pattern can't be played, that signal is still used. On silent the phone refuses the stronger pattern, and ClockCtrl only vibrates (with that signal) when it is in the phone's list of apps that may; without it there is only the sound. This adds it and keeps the apps already in the list, once, without sudo: `gsettings set org.sigxcpu.feedbackd allow-important "$(gsettings get org.sigxcpu.feedbackd allow-important | sed "/com.vknxworks.ClockCtrl/b;s/^.*\[\]$/['com.vknxworks.ClockCtrl']/;t;s/]$/, 'com.vknxworks.ClockCtrl']/")"`
 
 When you turn on "Unlock with fingerprint" and leave Settings before you touch the reader, the question for your finger ends; before, it went on, and a later touch still turned it on.
 
@@ -44,11 +44,11 @@ Checked on a PC with the phone's system: the ringing page, the sum and what foll
 
 ## v1.0.20 (2026-12-26)
 
-When the phone's sound service gets stuck in the middle of an alarm, ClockCtrl now notices it, tries another sound output and vibrates. This was only checked by an automatic test. ClockCtrl also says so when an alarm, a timer or a setting can't be saved, for example because the phone's storage is full: a line on the Alarms and Timer pages stays until it is saved, and tapping it tries again. Turning on fingerprint unlock asks for your PIN first. Tried on a Fairphone 6 with made-up alarms: an alarm that couldn't be saved and was saved with a tap afterwards, the update from 1.0.19 with a PIN, and the default alarm sound and a very short sound file with the phone's real sound service. Both sounds played for about 10 seconds, quietly, without a gap in the measurements; nobody listened to them. No vibration was felt or judged by anyone. The fingerprint part was tried with a stand-in reader, not with a real finger.
+**Fixed:** When the phone's sound service gets stuck in the middle of an alarm, ClockCtrl now notices it, tries another sound output and vibrates. This was only checked by an automatic test. ClockCtrl also says so when an alarm, a timer or a setting can't be saved, for example because the phone's storage is full: a line on the Alarms and Timer pages stays until it is saved, and tapping it tries again. Turning on fingerprint unlock asks for your PIN first. Tried on a Fairphone 6 with made-up alarms: an alarm that couldn't be saved and was saved with a tap afterwards, the update from 1.0.19 with a PIN, and the default alarm sound and a very short sound file with the phone's real sound service. Both sounds played for about 10 seconds, quietly, without a gap in the measurements; nobody listened to them. No vibration was felt or judged by anyone. The fingerprint part was tried with a stand-in reader, not with a real finger.
 
 ## v1.0.19 (2026-12-25)
 
-ClockCtrl vibrates shortly when you tap a PIN key, turn a switch on or off or go to another tab, and a little stronger for a wrong PIN. It follows the phone's own feedback setting (full, quiet or silent) and makes no sound.
+**New:** ClockCtrl vibrates shortly when you tap a PIN key, turn a switch on or off or go to another tab, and a little stronger for a wrong PIN. It follows the phone's own feedback setting (full, quiet or silent) and makes no sound.
 **Fixed:** when the phone's sound service doesn't answer after an alarm, the speaker's old volume is no longer forgotten. ClockCtrl tries for about five minutes to put it back.
 **Fixed:** a damaged number in the saved alarms could stop ClockCtrl from giving new alarms a number.
 The vibrations ran on a Fairphone 6, each for the time the phone's default theme gives it: 7 ms for a key, a tab or a switch turned on, 12 ms for a switch turned off, 25 ms for a wrong PIN. Whether they're strong enough to feel hasn't been judged by hand yet. Putting the volume back later was tested with a made-up speaker, not on the phone.
@@ -63,12 +63,12 @@ Not tried: real alarm sound with this version, and the volume being raised for a
 
 ## v1.0.17 (2026-12-24)
 
-the app lock now covers everything of ClockCtrl, open dialogs included. After unlocking, what was open and typed is still there. A ringing alarm or timer still shows over the lock, and you can snooze or stop it there.
+**Fixed:** the app lock now covers everything of ClockCtrl, open dialogs included. After unlocking, what was open and typed is still there. A ringing alarm or timer still shows over the lock, and you can snooze or stop it there.
 Fixed: opening a menu no longer counts as leaving the app, so it doesn't lock ClockCtrl.
 
 ## v1.0.16 (2026-12-24)
 
-If your phone's keyring doesn't answer, ClockCtrl says that your PIN couldn't be checked, and turning off the app lock or "Forgot PIN?" then leaves the lock on until it answers. After wrong PINs, a wait that is over no longer starts again when you open ClockCtrl again.
+**Fixed:** If your phone's keyring doesn't answer, ClockCtrl says that your PIN couldn't be checked, and turning off the app lock or "Forgot PIN?" then leaves the lock on until it answers. After wrong PINs, a wait that is over no longer starts again when you open ClockCtrl again.
 
 ## v1.0.15 (2026-12-23)
 
@@ -88,7 +88,7 @@ Fixed at large text: the timer's and stopwatch's buttons made the pages wider th
 
 ## v1.0.11 (2026-12-22)
 
-A quiet notice some time before an alarm rings (2 hours by default; 30 minutes, 1 hour or off in Settings), with a button to skip that ring. It never wakes the phone.
+**New:** A quiet notice some time before an alarm rings (2 hours by default; 30 minutes, 1 hour or off in Settings), with a button to skip that ring. It never wakes the phone.
 
 ## v1.0.10 (2026-12-22)
 

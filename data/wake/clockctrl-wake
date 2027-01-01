@@ -1,61 +1,128 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# ClockCtrl wake helper. Runs as root from clockctrl-wake.service whenever ClockCtrl writes the
-# time of its next alarm or timer to the file given as $1 (systemd starts it through
-# clockctrl-wake.path). It does exactly one thing: it sets, moves or clears a systemd timer with
-# WakeSystem=true, so the phone wakes from suspend at that time. It reads one number (seconds
-# since 1970) from that file and nothing else; the file's contents are never printed or logged.
-# Called as "clockctrl-wake FILE UID" (install.sh's units) or "clockctrl-wake --user NAME" (the
-# clockctrl package's clockctrl-wake@NAME units: the file is NAME's ~/.local/state/clockctrl/wake-at).
+# ClockCtrl's wake helper. Runs as root from clockctrl-wake.service, at every start of the phone and whenever
+# ClockCtrl writes when its next alarms and timers are due (systemd starts it through clockctrl-wake.path).
+# It does two things:
+#  1. It sets, moves or clears one systemd timer with WakeSystem=true, so the phone wakes from suspend at those times.
+#  2. For the login screen, before anyone has logged in: it puts those times where only the login screen's user can
+#     read them (/run/clockctrl/due/UID, see clockctrl-login). Without a login screen by greetd that folder isn't
+#     there, and nothing is written.
+# It reads two small files of the ClockCtrl user and nothing else: wake-at (one number, seconds since 1970) and
+# login-alarms (lines of numbers, no names). Only numbers within their bounds are taken over, written anew;
+# what is in the files is never printed or logged.
+# Called as "clockctrl-wake FILE UID" (install.sh's units; FILE is that user's wake-at) or
+# "clockctrl-wake --user NAME" (the clockctrl package's clockctrl-wake@NAME units: the files are in NAME's
+# ~/.local/state/clockctrl).
 set -u
+umask 022
+export LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin
 if [ "${1:-}" = --user ]; then
     owner=$(id -u "${2:?}") || exit 1
     home=$(getent passwd "$2" | cut -d: -f6)
     [ -n "$home" ] || exit 1
-    f=$home/.local/state/clockctrl/wake-at
+    dir=$home/.local/state/clockctrl
 else
-    f=${1:?}
+    dir=$(dirname "${1:?}")
     owner=${2:?}
 fi
+case "$owner" in '' | *[!0-9]*) exit 1 ;; esac
 unit=clockctrl-wakeup
+run=/run/clockctrl
 
-# One plain file owned by the ClockCtrl user, no link. The checks look at the file that was
-# actually opened (/proc/self/fd/0), not at its name a second time, so swapping the file for a
-# link to another file between the checks and the read doesn't make root read that file.
-read_at() {
-    [ -f "$f" ] && [ ! -L "$f" ] || { echo 0; return; }
-    v=$( {
+# The first $2 bytes of file $1: one plain file owned by the ClockCtrl user, no link. The checks look at the file that
+# was actually opened (/proc/self/fd/0), not at its name a second time, so swapping the file for a link to another file
+# between the checks and the read doesn't make root read that file.
+read_file() {
+    [ -f "$1" ] && [ ! -L "$1" ] || return 0
+    {
         [ -f /proc/self/fd/0 ] && [ "$(stat -L -c %u /proc/self/fd/0)" = "$owner" ] || exit 0
-        head -c 16
-    } 2>/dev/null < "$f" | tr -d '\n ')
+        head -c "$2"
+    } 2>/dev/null < "$1"
+}
+
+# wake-at: one number, or nothing.
+wake_at() {
+    v=$(read_file "$dir/wake-at" 16 | tr -d '\n ')
     case "$v" in
-        '' | *[!0-9]*) echo 0 ;;
-        *) echo "$v" ;;
+        '' | *[!0-9]*) ;;
+        *) [ "${#v}" -le 11 ] && echo "$v" ;;
     esac
 }
 
+# login-alarms: the first line "1 WRITTEN VOLUME 24H", then at most 16 lines
+# "AT KIND SUM SOUND VIBRATE RING SNOOZE LOUDER". Everything is a number:
+#   WRITTEN when ClockCtrl wrote it, VOLUME 0 to 100, 24H 0 or 1
+#   AT when it's due, KIND 1 alarm, 2 snoozed alarm, 3 timer; SUM, SOUND and VIBRATE 0 or 1,
+#   RING 1 to 60 minutes, SNOOZE 1 to 60 minutes, LOUDER 0 to 600 seconds
+# A line with anything else in it, or out of those bounds, is left out; without a good first line nothing is taken.
+login_alarms() {
+    read_file "$dir/login-alarms" 2048 | tr -c '0-9 \n' x | awk '
+        function ok(v, low, high) { return v ~ /^[0-9]+$/ && length(v) <= 11 && v + 0 >= low && v + 0 <= high }
+        NR == 1 {
+            if (NF != 4 || $1 != "1" || !ok($2, 1, 99999999999) || !ok($3, 0, 100) || !ok($4, 0, 1)) exit
+            written = $2 + 0
+            printf "1 %.0f %d %d\n", $2, $3, $4
+            next
+        }
+        NR > 17 { exit }
+        NF == 8 && ok($1, 1, 99999999999) && ok($2, 1, 3) && ok($3, 0, 1) && ok($4, 0, 1) && ok($5, 0, 1) &&
+            ok($6, 1, 60) && ok($7, 1, 60) && ok($8, 0, 600) && $1 - written <= 8 * 86400 {
+            printf "%.0f %d %d %d %d %d %d %d\n", $1, $2, $3, $4, $5, $6, $7, $8
+        }'
+}
+
+# For the login screen. The folder belongs to root and to greetd's group, so the file gets that group; nobody else can
+# look into it or write in it. (tmpfiles.d/clockctrl.conf makes it.)
+hand_over() {
+    [ -d "$run/due" ] && [ ! -L "$run/due" ] || return 0
+    # (One that was cut off left its file read-only: this root may not write into it, only put a new one there.)
+    rm -f "$run/due/.$owner"
+    printf '%s\n' "$1" > "$run/due/.$owner" && chmod 440 "$run/due/.$owner" && mv -f "$run/due/.$owner" "$run/due/$owner"
+}
+
+# This person's times, then the timer for everybody's: there is one for the whole phone.
 apply() {
-    a=$1
+    mkdir -p "$run" && mkdir -p -m 700 "$run/wake" || return 1
+    # 3 seconds early, as in wake-at. A clock that isn't set yet (it stands before the time the file was written) counts
+    # from that time on: systemd looks at the timer again when the clock is set.
+    printf '%s\n%s\n' "${1:-0}" "$2" | awk '
+        BEGIN { "date +%s" | getline now; now += 0; from = now }
+        NR == 1 { wake = $1 + 0; next }
+        NR == 2 { if ($2 + 0 > from) from = $2 + 0; next }
+        NF == 8 { at[n++] = $1 - 3 }
+        END {
+            at[n++] = wake
+            for (i = 0; i < n; i++) if (at[i] > now && at[i] <= from + 8 * 86400) printf "%.0f\n", at[i]
+        }' > "$run/wake/.$owner" && mv -f "$run/wake/.$owner" "$run/wake/$owner"
+
     now=$(date +%s)
-    # Only the coming 8 days (a weekly alarm is at most 7 days away); anything else clears it.
-    if [ "${#a}" -gt 11 ] || [ "$a" -le "$now" ] || [ "$a" -gt $((now + 8 * 86400)) ]; then
-        a=0
-    fi
+    set --
+    for a in $(cat "$run"/wake/[0-9]* 2>/dev/null | sort -n | uniq | awk -v now="$now" '$1 > now' | head -n 24); do
+        when=$(date -u -d "@$a" '+%Y-%m-%d %H:%M:%S UTC') || continue
+        set -- "$@" "--on-calendar=$when"
+    done
     systemctl stop "$unit.timer" 2>/dev/null
     systemctl reset-failed "$unit.timer" "$unit.service" 2>/dev/null
-    [ "$a" = 0 ] && return 0
-    when=$(date -u -d "@$a" '+%Y-%m-%d %H:%M:%S UTC') || return 1
+    [ $# = 0 ] && return 0
     systemd-run --quiet --unit="$unit" --description="ClockCtrl: wake the phone for the next alarm" \
-        --on-calendar="$when" --timer-property=WakeSystem=yes --timer-property=AccuracySec=1s \
+        "$@" --timer-property=WakeSystem=yes --timer-property=AccuracySec=1s \
         --timer-property=RemainAfterElapse=no -p DynamicUser=yes /bin/true
 }
 
-# The file may change again while this runs: keep up until it holds still.
+mkdir -p "$run" && exec 9> "$run/lock" || exit 1
+
+# The files may change again while this runs: keep up until they hold still.
 last=
 for _ in 1 2 3 4 5; do
-    at=$(read_at)
-    [ "$at" = "$last" ] && break
-    apply "$at"
-    last=$at
+    at=$(wake_at)
+    list=$(login_alarms)
+    [ "$at/$list" = "$last" ] && break
+    # One at a time: two people's helpers start together when the phone starts. The person's files are read before this,
+    # so whatever one of them puts there never holds back the other's helper.
+    flock 9 || exit 1
+    hand_over "$list"
+    apply "$at" "$list"
+    flock -u 9
+    last=$at/$list
 done
 exit 0
